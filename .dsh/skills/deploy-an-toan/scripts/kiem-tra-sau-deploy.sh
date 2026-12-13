@@ -2,8 +2,8 @@
 #
 # kiem-tra-sau-deploy.sh — kiểm bảo mật từ ngoài vào, đúng góc nhìn kẻ tấn công đang quét.
 #
-#   bash kiem-tra-sau-deploy.sh https://vidu.com
-#   bash kiem-tra-sau-deploy.sh https://vidu.com --suc-khoe /health
+#   bash kiem-tra-sau-deploy.sh https://vidu.example
+#   bash kiem-tra-sau-deploy.sh https://vidu.example --suc-khoe /health
 #
 # Mã thoát 1 khi có ít nhất một dòng HỎNG. CẢNH không làm hỏng lần chạy.
 # Chạy trên máy của bạn, không cần quyền root, không cần ở trên máy chủ.
@@ -17,7 +17,7 @@ if [[ "${2:-}" == "--suc-khoe" ]]; then
 fi
 
 if [[ -z "$BASE" ]]; then
-  printf 'Dùng: %s https://vidu.com [--suc-khoe /healthz]\n' "$0" >&2
+  printf 'Dùng: %s https://vidu.example [--suc-khoe /healthz]\n' "$0" >&2
   exit 2
 fi
 BASE="${BASE%/}"

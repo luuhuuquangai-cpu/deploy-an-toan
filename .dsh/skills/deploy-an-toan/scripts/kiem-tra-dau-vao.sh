@@ -2,7 +2,7 @@
 #
 # kiem-tra-dau-vao.sh — kiểm bốn câu trả lời của cổng HOI trước khi dùng.
 #
-#   bash kiem-tra-dau-vao.sh --vps "deploy@203.0.113.10:2222" --du-an "/srv/www/app"
+#   bash kiem-tra-dau-vao.sh --vps "deploy@198.51.100.10:2222" --du-an "/srv/www/app"
 #   bash kiem-tra-dau-vao.sh --vps "root@<ip>" --du-an "."
 #
 # In ra các dòng KEY=VALUE dùng được, và mã thoát 1 kèm lý do nếu có giá trị không dùng được.
@@ -32,9 +32,9 @@ bao_loi() { printf 'KHONG_DUNG  %s — %s\n' "$1" "$2"; LOI=1; }
 
 # Chặn placeholder: người dùng bấm vào chỗ mẫu trong thẻ hỏi.
 if trong "$VPS"; then
-  bao_loi vps "chưa có địa chỉ. Gõ user@ip, ví dụ deploy@203.0.113.10"
+  bao_loi vps "chưa có địa chỉ. Gõ user@ip, ví dụ deploy@198.51.100.10"
 elif [[ "$VPS" == *"<"* || "$VPS" == *">"* ]]; then
-  bao_loi vps "còn là chỗ mẫu ($VPS). Gõ địa chỉ thật, ví dụ root@203.0.113.10"
+  bao_loi vps "còn là chỗ mẫu ($VPS). Gõ địa chỉ thật, ví dụ root@198.51.100.10"
 else
   PHAN_USER="${VPS%@*}"
   PHAN_HOST="${VPS#*@}"

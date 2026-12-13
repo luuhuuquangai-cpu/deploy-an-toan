@@ -9,3 +9,7 @@ desktop.ini
 
 # Phiên deploy ghi địa chỉ VPS và đường dẫn dự án — không đưa lên git
 .dsh/deploy-session.json
+
+# Báo cáo do SkillEvaluator sinh ra
+reports/
+.dsh/skills/deploy-an-toan/evals/results/

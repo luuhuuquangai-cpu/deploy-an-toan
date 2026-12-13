@@ -9,6 +9,13 @@ description: >
   nginx/systemd/sshd, script phát hành tự quay lui và script kiểm bảo mật chạy được. Dùng cho
   "deploy", "triển khai lên production", "đưa web lên VPS", "đẩy dự án lên server", "cấu hình
   nginx", "hardening server", "rollback", "server bị tấn công", /deploy-an-toan.
+metadata:
+  author: Jax
+  tags:
+    - deploy
+    - nginx
+    - systemd
+    - hardening
 ---
 
 # Deploy an toàn
@@ -18,6 +25,21 @@ lệnh, và người vận hành biết máy đang chạy bản nào. Thiếu m�
 
 Thứ tự không đổi được: đóng bề mặt trước, chạy app sau, kiểm chứng cuối. Đưa app lên máy chưa
 đóng bề mặt là mở cửa trước rồi mới lắp khoá.
+
+## Instructions
+
+Đây là quy trình, không phải danh sách gợi ý. Đọc theo thứ tự, làm xong bước nào kiểm bước đó:
+
+1. Mục 1–2: hỏi bốn câu, kiểm câu trả lời, mở phiên làm việc. Chưa có địa chỉ VPS thật thì dừng.
+2. Mục 3: bảng 18 lỗi bị can thiệp từ ngoài, và chốt ở tầng nào. Đọc trước khi dựng máy.
+3. Mục 4–5: dựng máy 13 bước và cấu trúc thư mục. Bước nào chưa đạt phép kiểm thì không đi tiếp.
+4. Mục 6: phát hành qua năm cổng A–E, dùng `scripts/phat-hanh.sh`.
+5. Mục 7–8: kiểm bảo mật bắt buộc, rồi mới coi là xong. Quay lui khi kiểm trượt.
+6. Mục 9–10: xử lý sự cố, và những việc không được làm.
+7. Mục 11–13: tệp kèm, mẫu bàn giao, ràng buộc 4S.
+
+Lệnh nào cũng có phép kiểm đi kèm. Phép kiểm là thứ quyết định đã xong hay chưa, không phải cảm
+giác chắc là ổn.
 
 ## 0. Từ dùng trong skill này
 
@@ -53,7 +75,7 @@ câu trả lời.
 
 | `id` | `header` | `question` | `options` |
 |:---|:---|:---|:---|
-| `vps` | Địa chỉ VPS | "VPS cần đẩy lên là địa chỉ nào? Gõ `user@ip`, thêm `:cổng` nếu SSH khác 22. Ví dụ: `deploy@203.0.113.10`" | **không có** — ô trả lời tự do |
+| `vps` | Địa chỉ VPS | "VPS cần đẩy lên là địa chỉ nào? Gõ `user@ip`, thêm `:cổng` nếu SSH khác 22. Ví dụ: `deploy@198.51.100.10`" | **không có** — ô trả lời tự do |
 | `xac_thuc` | Xác thực | "Đăng nhập VPS bằng gì?" | `Khoá SSH có sẵn` — đã có khoá trong `~/.ssh` (khuyến nghị) · `Mật khẩu` — dùng một lần để cài khoá rồi thôi · `Chưa biết` — tôi dò `~/.ssh` rồi báo lại |
 | `mat_khau` | Mật khẩu | "Nếu dùng mật khẩu thì gõ vào đây; dùng khoá SSH thì bỏ trống câu này." | **không có** — ô trả lời tự do |
 | `du_an` | Dự án cần đẩy | "Đẩy dự án nào lên? Gõ đường dẫn tuyệt đối tới thư mục dự án, hoặc chọn thư mục đang mở." | `Dùng thư mục đang mở` — chính workspace này · **hoặc gõ** một đường dẫn khác |
@@ -75,7 +97,7 @@ Kiểm từng giá trị trước khi dùng, và coi là **thiếu** nếu rơi 
 Giá trị không dùng được thì **không hỏi lại bằng thẻ thứ hai**. Nói một câu đúng thứ còn thiếu và
 dừng:
 ```
-Thiếu địa chỉ thật: câu trả lời là "root@<ip>". Gõ lại giúp tôi, ví dụ: root@203.0.113.10
+Thiếu địa chỉ thật: câu trả lời là "root@<ip>". Gõ lại giúp tôi, ví dụ: root@198.51.100.10
 ```
 Không đoán IP, không tự chọn thư mục, không lấy IP của máy đang chạy thay cho VPS.
 
@@ -100,9 +122,9 @@ là "cứ làm đi".
    Ra được thông tin máy là xong cổng. Lỗi `Permission denied` thì quay lại `xac_thuc`, không đoán
    tiếp bằng cách thử mật khẩu.
 3. **Đường dẫn dự án:** script đã kiểm thư mục có thật và in đường dẫn tuyệt đối. Vẫn phải xem nó
-   có phải dự án không: có `package.json`, `pyproject.toml`, `go.mod`, `composer.json`, hoặc
-   `index.html`. Không có gì trong số đó thì hỏi lại đường dẫn, đừng đóng gói thư mục cha.
-4. **Ghi phiên, không ghi bí mật:** lưu `.dsh/deploy-session.json` gồm `vps`, `xac_thuc`,
+   có phải dự án không: có tệp khai báo phụ thuộc (package.json, pyproject.toml, go.mod, composer.json), hoặc
+   index.html. Không có gì trong số đó thì hỏi lại đường dẫn, đừng đóng gói thư mục cha.
+4. **Ghi phiên, không ghi bí mật:** lưu tệp phiên (đường dẫn trong .gitignore) gồm `vps`, `xac_thuc`,
    `du_an`, `che_do`, giờ mở phiên. Không có mật khẩu, không có khoá riêng tư. Tệp này đã nằm
    trong `.gitignore`. Lần chạy sau thấy tệp thì hiện lại và hỏi **một** câu xác nhận, không hỏi
    lại bốn câu.
@@ -119,7 +141,7 @@ ssh -o BatchMode=yes -p <cổng> <user>@<ip> 'echo khoa-ok'
 
 - Không đưa mật khẩu vào tham số lệnh (`sshpass -p '...'`, `echo '...' | ssh`): nó nằm trong lịch
   sử shell và trong `ps` của mọi user trên máy đang chạy lệnh.
-- Không ghi mật khẩu vào file nào, kể cả file phiên, kể cả `deploy.log`, kể cả câu trả lời cho
+- Không ghi mật khẩu vào file nào, kể cả file phiên, kể cả deploy.log, kể cả câu trả lời cho
   người dùng. Nhắc lại mật khẩu trong báo cáo cũng là rò rỉ.
 - Mật khẩu gõ vào thẻ hỏi vẫn nằm trong log phiên ở `~/.dsh/sessions/`. Nói thẳng điều đó với
   người dùng ngay khi nhận, và đề nghị đổi mật khẩu sau khi khoá đã cài xong.
@@ -140,7 +162,7 @@ trị mặc định hợp lý thì dùng luôn rồi nói ra một dòng.
 |:---|:---|:---|
 | tên miền | không có mặc định — thiếu là không xin được chứng chỉ, phải hỏi | 4.10 |
 | hệ điều hành | đọc từ `lsb_release -ds` ở bước kiểm kết nối | 2.1 |
-| runtime | suy từ file trong dự án: `package.json` → Node, `pyproject.toml`/`requirements.txt` → Python, `go.mod` → Go, `composer.json` → PHP | 4.7 |
+| runtime | suy từ file trong dự án: package.json → Node, pyproject.toml hoặc requirements.txt → Python, go.mod → Go, composer.json → PHP | 4.7 |
 | cổng nội bộ app | `3000` cho Node, `8000` cho Python, `8080` cho Go/PHP-FPM nghe qua socket | 4.11 |
 | user chạy app | `app` | 4.8 |
 | thư mục phát hành | `/srv/app` | 4.8 |
@@ -153,34 +175,17 @@ Không dồn mười hai ô này vào thẻ hỏi đầu tiên: người dùng p
 được việc gì xảy ra là cách chắc chắn nhất để họ bỏ ngang.
 
 
-## 3. Mười tám lỗi hay bị can thiệp từ ngoài, và chốt ở đâu
+## 3. Mười tám lỗi hay bị can thiệp từ ngoài
 
-Cột cuối là phép kiểm chạy được, không phải lời khuyên.
+Bảng đầy đủ 18 dòng nằm ở `references/lo-hong-va-su-co.md`: mỗi dòng nói kẻ ngoài làm được gì,
+chốt ở tầng nào, và kiểm bằng lệnh gì. Đọc bảng đó khi dựng máy (mục 4), khi kiểm sau deploy
+(mục 7), và khi truy nguyên sự cố.
 
-| # | Lỗi thấy từ ngoài | Kẻ ngoài làm được gì | Chốt ở tầng nào | Kiểm bằng |
-|:--|:---|:---|:---|:---|
-| 1 | `.git/`, `.env`, `*.bak`, `*.sql`, `*.zip` nằm trong webroot | tải cả kho mã và lịch sử, lấy khoá | nginx `deny` dotfile + đuôi file; build bằng `git archive` | `curl -sI https://host/.git/HEAD` phải 403/404 |
-| 2 | upload nhận mọi loại file | thả webshell, chạy lệnh trên máy | lưu ngoài webroot, đổi tên, mount `noexec`, kiểm magic byte ở app | upload thử `.php`, `.phtml`, `.svg` phải bị từ chối |
-| 3 | debug bật, có source map | lộ đường dẫn, biến môi trường, khoá | `NODE_ENV=production` / `APP_DEBUG=false`, không ship `.map` | gọi một URL hỏng, body không được có stack trace |
-| 4 | header `Server:` / `X-Powered-By` lộ phiên bản | chọn đúng CVE cho bản đó | `server_tokens off`, `proxy_hide_header` | `curl -sI` không thấy số phiên bản |
-| 5 | không có HSTS, HTTP không chuyển hướng | MITM, đánh cắp cookie | 301 sang HTTPS, HSTS sau khi HTTPS đã chạy | `curl -sI http://host` thấy 301; có `strict-transport-security` |
-| 6 | cookie thiếu `Secure`/`HttpOnly`/`SameSite` | XSS đọc được session | đặt đủ ba cờ trong app | xem `Set-Cookie` sau khi đăng nhập |
-| 7 | CORS `*` kèm credentials | trang lạ đọc dữ liệu người dùng | allowlist origin ở app | gửi `Origin: https://evil.test`, header trả về không được là `*` |
-| 8 | không giới hạn tần suất | brute force đăng nhập, đốt CPU | `limit_req`, `limit_conn`, fail2ban trên log app | bắn 100 request/giây phải thấy 429/503 |
-| 9 | DB/Redis nghe trên `0.0.0.0` | quét cổng rồi brute force | bind `127.0.0.1`, ufw default deny | `ss -lntp` không có 3306/5432/6379 hở |
-| 10 | Docker publish cổng, bỏ qua ufw | container lộ thẳng ra Internet | `-p 127.0.0.1:8080:8080` hoặc chặn ở chuỗi `DOCKER-USER` | từ máy ngoài `nc -z IP PORT` phải đóng |
-| 11 | app chạy bằng root | một lỗi ở app thành toàn quyền máy | user riêng + sandbox systemd | `ps -o user= -p $(systemctl show -p MainPID --value app)` |
-| 12 | thư mục upload cho phép thực thi | webshell sống qua deploy | `noexec`, `ProtectSystem=strict`, upload ngoài `current` | thử chạy file trong thư mục upload |
-| 13 | path traversal ở endpoint đọc/ghi file | đọc `/etc/passwd`, ghi đè mã | chuẩn hoá path và so khớp tiền tố tuyệt đối; `alias` nginx có `/` cuối | gửi `%2e%2e%2f%2e%2e%2fetc%2fpasswd` phải bị chặn |
-| 14 | SSRF: server tải URL người dùng nhập | quét mạng nội bộ, lấy token metadata `169.254.169.254` | chặn dải riêng và link-local ở app | nhập URL nội bộ phải bị từ chối |
-| 15 | SQL nối chuỗi | mất hoặc sửa dữ liệu | tham số hoá; user DB chỉ quyền cần | `SHOW GRANTS` không có `DROP`, `FILE`, `SUPER` |
-| 16 | JWT secret mặc định, nhận `alg:none` | giả token quản trị | secret ≥ 32 byte ngẫu nhiên, ghim thuật toán | token `alg:none` phải bị từ chối |
-| 17 | phụ thuộc lỗi thời | RCE đã có PoC công khai | audit ở CI, lockfile, nâng bản vá theo lô | `npm audit --omit=dev --audit-level=high`, `pip-audit`, `composer audit` |
-| 18 | bản phát hành chứa `.env`/khoá | lộ qua artifact, tar, log build | build tách cấu hình, quét trước khi đóng gói | `grep -rE 'BEGIN [A-Z ]*PRIVATE KEY'` trong artifact phải rỗng |
+Ba nhóm đáng nhớ nhất, vì chúng là cửa vào của phần lớn vụ việc:
 
-Hai lỗi nữa nằm ở quy trình, không ở cấu hình: cổng quản trị (`/admin`, `/actuator`, `/phpinfo.php`)
-mở công khai, và bản sao lưu nằm trong webroot. Cả hai đều nằm trong danh sách kiểm của
-`scripts/kiem-tra-sau-deploy.sh`.
+- thứ nằm trong webroot mà không nên nằm đó: `.git/`, `.env`, `*.bak`, `*.sql`, `*.zip`
+- thứ chạy được mà không nên chạy được: tệp người dùng upload, mã app chạy bằng root
+- thứ nghe ra ngoài mà không nên nghe ra ngoài: DB, Redis, cổng nội bộ, cổng quản trị
 
 ## 4. Dựng máy từ số 0 (làm đúng thứ tự)
 
@@ -195,7 +200,7 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
 
 2. **Khoá SSH bằng khoá, tắt mật khẩu.** Từ máy của bạn: `ssh-copy-id deploy@IP`, đăng nhập thử
    bằng khoá. Trên server tạo `/etc/ssh/sshd_config.d/00-hardening.conf` (mẫu:
-   `templates/ssh-hardening.conf`).
+   `assets/ssh-hardening.conf`).
    ```
    sshd -t && systemctl reload ssh
    sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication)'
@@ -270,7 +275,7 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
     server {
         listen 80;
         listen [::]:80;
-        server_name vidu.com www.vidu.com;
+        server_name vidu.example www.vidu.example;
         server_tokens off;
         location ^~ /.well-known/acme-challenge/ { root /var/www/html; }
         location / { return 301 https://$host$request_uri; }
@@ -283,20 +288,21 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
     Kiểm giai đoạn 1 trước khi xin chứng chỉ — bỏ qua bước này là chờ 10 phút rồi mới thấy lỗi
     `unauthorized` khó hiểu:
     ```
-    printf 'phe-thu\n' >/var/www/html/.well-known/acme-challenge/phe-thu
-    curl -s http://vidu.com/.well-known/acme-challenge/phe-thu    # phải in ra: phe-thu
+    install -d /var/www/html/.well-known/acme-challenge
+    echo phe-thu >/var/www/html/.well-known/acme-challenge/phe-thu
+    curl -s http://vidu.example/.well-known/acme-challenge/phe-thu    # phải in ra: phe-thu
     ```
     Ra đúng `phe-thu` thì mới xin chứng chỉ:
     ```
     certbot certonly --webroot -w /var/www/html \
-      -d vidu.com -d www.vidu.com --agree-tos -m admin@vidu.com
+      -d vidu.example -d www.vidu.example --agree-tos -m admin@example.com
     certbot renew --dry-run
     ```
-    Kiểm: `openssl s_client -connect vidu.com:443 -servername vidu.com </dev/null 2>/dev/null \
+    Kiểm: `openssl s_client -connect vidu.example:443 -servername vidu.example </dev/null 2>/dev/null \
     | openssl x509 -noout -enddate` ra ngày hết hạn còn hơn 60 ngày; `renew --dry-run` chạy sạch;
     `systemctl list-timers | grep certbot` có mục.
 
-11. **Đặt cấu hình nginx đầy đủ** từ `templates/nginx-site.conf`, sửa `server_name`, đường dẫn
+11. **Đặt cấu hình nginx đầy đủ** từ `assets/nginx-site.conf`, sửa `server_name`, đường dẫn
     chứng chỉ, cổng nội bộ. Lúc này chứng chỉ đã có nên khối 443 nạp được.
     ```
     nginx -t && systemctl reload nginx
@@ -304,7 +310,7 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
     Kiểm: `nginx -t` ra `syntax is ok` và `test is successful`. Lỗi thì **không** reload, vì
     reload với cấu hình hỏng làm sập site đang chạy.
 
-12. **Đặt unit systemd** từ `templates/app.service` vào `/etc/systemd/system/app.service`.
+12. **Đặt unit systemd** từ `assets/app.service` vào `/etc/systemd/system/app.service`.
     ```
     systemctl daemon-reload && systemctl enable --now app
     systemctl status app --no-pager
@@ -315,7 +321,7 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
 13. **Kiểm lần cuối bằng script.**
     ```
     bash scripts/kiem-tra-may-chu.sh
-    bash scripts/kiem-tra-sau-deploy.sh https://vidu.com
+    bash scripts/kiem-tra-sau-deploy.sh https://vidu.example
     ```
     Cả hai phải không còn dòng `HỎNG`.
 
@@ -391,7 +397,7 @@ Trước khi chuyển symlink: báo giờ và phạm vi. Sau khi xong: theo dõi
 ## 7. Kiểm sau deploy (bắt buộc)
 
 ```
-bash scripts/kiem-tra-sau-deploy.sh https://vidu.com
+bash scripts/kiem-tra-sau-deploy.sh https://vidu.example
 ```
 
 Script kiểm từ bên ngoài, đúng góc nhìn kẻ tấn công: chuyển hướng HTTP, phiên bản TLS, hạn chứng
@@ -433,23 +439,18 @@ sau mốc dump.
 
 ## 9. Sự cố: nghi bị xâm nhập
 
-Mục tiêu 15 phút đầu là giữ bằng chứng và cắt đường vào, không phải dọn dẹp.
+Mục tiêu 15 phút đầu là giữ bằng chứng và cắt đường vào, không phải dọn dẹp. Bảy bước đầy đủ nằm
+ở cuối `references/lo-hong-va-su-co.md`.
 
-1. **Ghi giờ bắt đầu và mọi lệnh mình chạy** vào một file, kể cả lệnh chỉ đọc. Sau này đó là
-   timeline.
-2. **Cắt đường vào, không xoá gì:** `ufw allow from <IP quản trị> to any port 22`, `ufw deny 80,443`,
-   hoặc dừng site trong nginx. Không `rm` file lạ, không kill tiến trình lạ trước khi chụp lại.
-3. **Chụp bằng chứng:** ảnh máy (snapshot của nhà cung cấp), `ps auxf`, `ss -lntup`,
-   `systemctl list-units --failed`, `crontab -l` của mọi user, `/etc/cron.d/*`, `~/.ssh/authorized_keys`
-   của mọi user, `journalctl --since "24 hours ago"`, toàn bộ `/var/log`.
-4. **Xoay mọi bí mật** đã từng nằm trên máy: khoá SSH, khoá API, mật khẩu DB, secret JWT, khoá
-   thanh toán. Đổi ở nơi cấp, không chỉ đổi trên máy.
-5. **Thay máy, không sửa máy.** Dựng máy mới từ ảnh gốc, dựng lại theo mục 4, phát hành bản đã biết
-   là sạch, chuyển DNS. Máy bị xâm nhập ở mức root thì không có cách nào chứng minh đã sạch.
-6. **Tìm đường vào** bằng chính bảng ở mục 3: đối chiếu từng dòng với log. Ghi lại lỗ hổng nào bị
-   dùng, vá đúng chỗ đó trước khi mở lại dịch vụ.
-7. **Báo người dùng** phạm vi ảnh hưởng thật: dữ liệu gì, của ai, khoảng thời gian nào. Nếu có dữ
-   liệu cá nhân thì đây là nghĩa vụ pháp lý, không phải lựa chọn.
+Ba việc không được đảo thứ tự:
+
+1. Ghi giờ và mọi lệnh mình chạy — không có timeline thì không truy được gì.
+2. Cắt đường vào nhưng **không xoá, không kill**: chụp `ps`, `ss -lntup`, cron, `authorized_keys`,
+   `journalctl` trước đã.
+3. Xoay mọi bí mật từng nằm trên máy, đổi ở nơi cấp chứ không chỉ trên máy.
+
+Máy đã bị vào ở mức root thì không sửa được cho sạch: dựng máy mới từ ảnh gốc, phát hành bản đã
+biết là sạch, chuyển DNS.
 
 ## 10. Những việc không làm
 
@@ -473,9 +474,9 @@ Mục tiêu 15 phút đầu là giữ bằng chứng và cắt đường vào, k
 
 | Tệp | Dùng khi nào |
 |:---|:---|
-| `templates/nginx-site.conf` | đặt ở `/etc/nginx/sites-available/app.conf`, sửa ba chỗ: `server_name`, đường dẫn chứng chỉ, cổng nội bộ |
-| `templates/app.service` | đặt ở `/etc/systemd/system/app.service`, sửa `Description`, `ExecStart`, `EnvironmentFile` |
-| `templates/ssh-hardening.conf` | đặt ở `/etc/ssh/sshd_config.d/00-hardening.conf`, sửa `AllowUsers` |
+| `assets/nginx-site.conf` | đặt ở `/etc/nginx/sites-available/app.conf`, sửa ba chỗ: `server_name`, đường dẫn chứng chỉ, cổng nội bộ |
+| `assets/app.service` | đặt ở `/etc/systemd/system/app.service`, sửa `Description`, `ExecStart`, `EnvironmentFile` |
+| `assets/ssh-hardening.conf` | đặt ở `/etc/ssh/sshd_config.d/00-hardening.conf`, sửa `AllowUsers` |
 | `scripts/phat-hanh.sh` | phát hành: `phat-hanh.sh <artifact.tar.gz> [sha256]`, quay lui: `phat-hanh.sh --quay-lui` |
 | `scripts/kiem-tra-sau-deploy.sh` | sau mỗi lần phát hành, kiểm từ ngoài vào |
 | `scripts/kiem-tra-may-chu.sh` | kiểm cấu hình máy chủ từ bên trong, chạy sau mục 4 và mỗi tháng |
@@ -503,14 +504,30 @@ khác nhau giữa các bản Ubuntu, nên đừng tin phép kiểm của script 
 `ssl_stapling` cố ý không bật: Let's Encrypt đã bỏ OCSP nên chứng chỉ không còn responder URL,
 bật lên chỉ sinh cảnh báo `ssl_stapling ignored` mỗi lần `nginx -t`.
 
+## Examples
+
+Ba tình huống thường gặp, và việc đầu tiên phải làm ở mỗi tình huống.
+
+**VPS trắng, chưa có gì.** Người dùng nói "đưa web của tôi lên VPS này". Hỏi bốn câu ở mục 2, chạy
+`kiem-tra-dau-vao.sh`, thử `ssh -o BatchMode=yes` xem vào được chưa, rồi đi mục 4 từ bước 1. Không
+cài app trước khi tường lửa và SSH xong: máy chưa đóng bề mặt là máy đang mở.
+
+**Máy đang chạy, cần đưa bản mới.** Hỏi bốn câu, kiểm kết nối, rồi kiểm máy đã qua mục 4 chưa bằng
+`scripts/kiem-tra-may-chu.sh`. Đóng gói artifact ở máy build, `scp` lên, chạy `phat-hanh.sh` với
+sha256. Trượt kiểm sức khoẻ thì script tự quay lui và thoát mã 1 — không phải chạy lại tay.
+
+**Nghi bị xâm nhập.** Không sửa gì trước. Ghi giờ, cắt đường vào, chụp `ps`/`ss`/cron/
+`authorized_keys`/`journalctl`, rồi mới xoay bí mật. Máy đã bị vào ở mức root thì dựng máy mới;
+sửa máy bị chiếm là việc không có điểm kết thúc.
+
 ## 12. Bàn giao
 
 Báo cho người dùng đúng tám dòng, không hơn:
 
 ```
-VPS:                 deploy@203.0.113.10:22
+VPS:                 deploy@198.51.100.10:22
 Dự án đã đẩy:        /path/to/du-an → /srv/app
-Tên miền:            vidu.com
+Tên miền:            vidu.example
 Bản đang chạy:       2026-12-13T04-15-02-137Z (sha256 <8 ký tự đầu>)
 Cổng mở:             22 (chỉ IP quản trị), 80, 443
 Bí mật:              /etc/app/app.env, 640 root:app
@@ -519,7 +536,7 @@ Kiểm bảo mật:        scripts/kiem-tra-sau-deploy.sh — 0 HỎNG, <n> CẢ
 ```
 
 Cảnh báo còn lại phải nêu kèm lý do, không giấu trong log. Phiên làm việc ghi ở
-`.dsh/deploy-session.json` (không có mật khẩu) để lần sau chỉ cần xác nhận một câu.
+Tệp phiên (không chứa mật khẩu) để lần sau chỉ cần xác nhận một câu.
 
 Dòng "Dự án đã đẩy" không chỉ là thông tin: nó là thứ duy nhất chứng minh đúng thư mục nào đã lên
 máy nào, và là chỗ để lần ra khi hai dự án cùng tên nằm trên một VPS.

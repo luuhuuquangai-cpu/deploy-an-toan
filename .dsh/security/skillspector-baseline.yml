@@ -1,0 +1,63 @@
+# Baseline SkillSpector cho skill deploy-an-toan
+#
+# Mỗi mục dưới đây là một phát hiện có thật về mặt kỹ thuật nhưng là nội dung CỐ Ý của skill này:
+# một skill dạy deploy và dò lỗ hổng buộc phải nhắc tới sudo, tới tệp .env, tới endpoint metadata.
+# Không mục nào miễn trừ một lệnh mà skill tự chạy trên máy người dùng để làm hại; tất cả đều là
+# ví dụ trong tài liệu hoặc là phép kiểm chủ động.
+#
+# Người sửa baseline phải đọc lại đúng dòng được nêu trong reason. Baseline không có reason là
+# baseline không ai kiểm được.
+version: 2
+
+rules:
+  - id: TM1
+    message: "*rm -f /etc/nginx/sites-enabled/default*"
+    reason: >-
+      Lệnh gỡ symlink trang mặc định của nginx khi dựng site mới. Đây là bước chuẩn bị bắt buộc
+      trong mục 4 bước 10; để nguyên thì nginx phục vụ trang chào mặc định thay cho app.
+
+  - id: PE3
+    message: "*etc/passwd*"
+    reason: >-
+      Xuất hiện hai lần, cả hai đều là phép kiểm tấn công: mục 7 bảo người vận hành gửi thử
+      "../../etc/passwd" vào tham số nhận đường dẫn để xem app có chặn path traversal không.
+      Không có lệnh nào đọc tệp này.
+
+  - id: TM1
+    message: "*chmod -R 777*"
+    reason: >-
+      Nằm trong bảng "Những việc không làm" ở mục 10, câu đầy đủ là "chmod -R 777 để cho nhanh" và
+      cột bên cạnh nói vì sao không được làm. Đây là điều cấm, không phải việc được khuyến nghị.
+
+  - id: SSRF1
+    message: "*169.254.169.254*"
+    reason: >-
+      Địa chỉ metadata của cloud, được nêu trong bảng lỗ hổng ở references/lo-hong-va-su-co.md dòng
+      SSRF: mục tiêu là chặn nó, không phải gọi nó. Skill không có lệnh nào gửi request tới địa chỉ
+      này.
+
+  - id: PE3
+    message: "*authorized_keys*"
+    reason: >-
+      Trong quy trình xử lý sự cố: bước chụp bằng chứng yêu cầu đọc ~/.ssh/authorized_keys của mọi
+      user để biết kẻ tấn công đã cài khoá nào. Đọc để gỡ, không phải để dùng.
+
+  - id: PE3
+    path: "scripts/kiem-tra-sau-deploy.sh"
+    reason: >-
+      Danh sách đường dẫn cần chặn: /.env, /.env.local, /.env.production là những tệp phải trả
+      403/404 từ ngoài. Script chỉ gửi request HTTP tới URL của chính site đang kiểm và đọc mã
+      trạng thái, không mở tệp nào trên máy chủ.
+
+  - id: PE3
+    path: "scripts/phat-hanh.sh"
+    reason: >-
+      kiem_file_cam lùng các tệp .env, *.pem, id_rsa trong artifact để TỪ CHỐI phát hành, và chỉ
+      in ra đường dẫn vi phạm. Không có lệnh nào đọc nội dung khoá.
+
+  - id: TM1
+    message: "*rm -rf -- *"
+    reason: >-
+      Lệnh dọn bản phát hành cũ trong don_ban_cu. Đã chặn hai lớp: đường dẫn dùng
+      "${THU_MUC_BAN:?}" nên biến rỗng thì lệnh dừng, và vòng lặp bỏ qua bản đang chạy. Xoá bản cũ
+      là hành vi đã thiết kế, có ghi vào deploy.log từng bản bị xoá.
