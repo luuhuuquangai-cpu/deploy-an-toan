@@ -1,13 +1,14 @@
 ---
 name: deploy-an-toan
 description: >
-  Quy trình tổ chức deploy sản phẩm web lên server Linux cho đúng và an toàn: dựng máy từ số 0,
-  phát hành nguyên tử có đường lui một lệnh, cấu hình nginx và systemd để đóng bề mặt tấn công,
-  quản lý bí mật và quyền file, kiểm chứng sau deploy, xử lý sự cố nghi bị xâm nhập. Kèm bảng lỗi
-  hay bị can thiệp từ ngoài với chỗ chốt và cách kiểm, template nginx/systemd/sshd, script phát
-  hành tự quay lui và script kiểm bảo mật chạy được. Dùng cho "deploy", "triển khai lên
-  production", "đưa web lên VPS", "cấu hình nginx", "hardening server", "rollback", "server bị
-  tấn công", /deploy-an-toan.
+  Quy trình tổ chức deploy sản phẩm web lên server Linux cho đúng và an toàn. Vào skill là hiện
+  một thẻ hỏi ba câu: địa chỉ VPS, cách xác thực (khoá hay mật khẩu), và dự án nào cần đẩy lên.
+  Sau đó: dựng máy từ số 0, phát hành nguyên tử có đường lui một lệnh, cấu hình nginx và systemd
+  để đóng bề mặt tấn công, quản lý bí mật và quyền file, kiểm chứng sau deploy, xử lý sự cố nghi
+  bị xâm nhập. Kèm bảng lỗi hay bị can thiệp từ ngoài với chỗ chốt và cách kiểm, template
+  nginx/systemd/sshd, script phát hành tự quay lui và script kiểm bảo mật chạy được. Dùng cho
+  "deploy", "triển khai lên production", "đưa web lên VPS", "đẩy dự án lên server", "cấu hình
+  nginx", "hardening server", "rollback", "server bị tấn công", /deploy-an-toan.
 ---
 
 # Deploy an toàn
@@ -31,35 +32,126 @@ Thứ tự không đổi được: đóng bề mặt trước, chạy app sau, k
 
 ## 1. Chọn chế độ
 
-| Yêu cầu người dùng đưa | Chế độ | Đọc mục |
+Chế độ suy ra từ câu trả lời ở cổng `HOI` (mục 2), không hỏi thêm một câu riêng.
+
+| Máy chủ đang thế nào | Chế độ | Đọc mục |
 |:---|:---|:---|
-| "đưa web lên VPS", "dựng server", máy còn trắng | dựng máy | 4 → 5 → 6 |
-| "deploy bản mới", "cập nhật production" | phát hành | 5 → 6 → 7 |
-| "kiểm tra server có an toàn không", "audit" | kiểm tra | 7 + `scripts/kiem-tra-may-chu.sh` |
+| máy trắng, mới mua, chưa có gì | dựng máy | 4 → 5 → 6 → 7 |
+| đã chạy app, cần đưa bản mới | phát hành | 5 → 6 → 7 |
+| đã chạy nhưng chưa qua mục 4 | phát hành trước, rồi quay lại 4 | 4 sau khi app sống |
+| "kiểm tra có an toàn không", "audit" | kiểm tra | 7 + `scripts/kiem-tra-may-chu.sh` |
 | "bị hack", "nghi xâm nhập", "web lạ" | sự cố | 9, không làm gì khác trước |
 
-Chế độ phát hành chạy trên máy đã dựng. Máy đang chạy mà chưa qua mục 4 thì phát hành xong vẫn
-phải quay lại mục 4, vì bản thân máy đang là lỗ hổng lớn hơn app.
+Máy đang chạy mà chưa qua mục 4 thì bản thân máy là lỗ hổng lớn hơn app. Phát hành cho chạy được
+rồi quay lại đóng bề mặt, đừng coi là xong.
 
-## 2. Chốt thông tin trước khi chạm server
+## 2. Cổng `HOI` — hỏi ngay, hỏi một lần, bằng thẻ
 
-Điền đủ bảng này rồi mới gõ lệnh. Thiếu ô nào thì hỏi người dùng một lần, dồn thành một khối
-(`4s-interview`), không đoán.
+Vào skill là **gọi `ask_user_question` trước mọi lệnh khác**. Đây là thứ người dùng thấy: một thẻ
+bốn câu hỏi trong giao diện. Bốn câu, một lần gọi, không hỏi lẻ từng câu, không hỏi lại câu đã có
+câu trả lời.
 
-| Ô | Ví dụ | Ghi chú |
+| `id` | `header` | `question` | `options` |
+|:---|:---|:---|:---|
+| `vps` | Địa chỉ VPS | "VPS cần đẩy lên là địa chỉ nào? Gõ `user@ip`, thêm `:cổng` nếu SSH khác 22. Ví dụ: `deploy@203.0.113.10`" | **không có** — ô trả lời tự do |
+| `xac_thuc` | Xác thực | "Đăng nhập VPS bằng gì?" | `Khoá SSH có sẵn` — đã có khoá trong `~/.ssh` (khuyến nghị) · `Mật khẩu` — dùng một lần để cài khoá rồi thôi · `Chưa biết` — tôi dò `~/.ssh` rồi báo lại |
+| `mat_khau` | Mật khẩu | "Nếu dùng mật khẩu thì gõ vào đây; dùng khoá SSH thì bỏ trống câu này." | **không có** — ô trả lời tự do |
+| `du_an` | Dự án cần đẩy | "Đẩy dự án nào lên? Gõ đường dẫn tuyệt đối tới thư mục dự án, hoặc chọn thư mục đang mở." | `Dùng thư mục đang mở` — chính workspace này · **hoặc gõ** một đường dẫn khác |
+
+Hai câu `vps` và `mat_khau` **không được có `options`**. Đặt `root@<ip>` làm nhãn lựa chọn là bẫy
+đã thử và đã hỏng: người dùng bấm vào nhãn, hệ thống trả về đúng chuỗi `root@<ip>`, và agent có
+một "địa chỉ" không kết nối được. Lựa chọn chỉ dùng cho câu hỏi có sẵn đáp án cố định; câu cần
+giá trị thật thì để trống cho người dùng gõ.
+
+### 2.0 Câu trả lời không dùng được
+
+Kiểm từng giá trị trước khi dùng, và coi là **thiếu** nếu rơi vào một trong ba trường hợp:
+
+- chứa `<` hoặc `>` — người dùng bấm vào chỗ mẫu chứ chưa gõ địa chỉ thật
+- rỗng, hoặc chỉ có `ip`, `host`, `user`, `đường dẫn`
+- `xac_thuc` là `Khoá SSH` mà `mat_khau` vẫn có giá trị — bỏ qua mật khẩu, không dùng, không nhắc
+  lại nội dung, và nói một dòng là đã bỏ qua vì đang dùng khoá
+
+Giá trị không dùng được thì **không hỏi lại bằng thẻ thứ hai**. Nói một câu đúng thứ còn thiếu và
+dừng:
+```
+Thiếu địa chỉ thật: câu trả lời là "root@<ip>". Gõ lại giúp tôi, ví dụ: root@203.0.113.10
+```
+Không đoán IP, không tự chọn thư mục, không lấy IP của máy đang chạy thay cho VPS.
+
+Bỏ trống không phải là đồng ý. Không có `vps` thì không có gì để kết nối, và im lặng không phải
+là "cứ làm đi".
+
+### 2.1 Xử lý câu trả lời
+
+1. **Kiểm bốn câu trả lời bằng script, đừng tự tách chuỗi bằng mắt:**
+   ```
+   bash scripts/kiem-tra-dau-vao.sh --vps "<vps>" --du-an "<du_an>" --xac-thuc "<xac_thuc>"
+   ```
+   Ra `KET_QUA=du-thong-tin` và các dòng `USER=`, `HOST=`, `CONG=`, `DU_AN=` thì mới đi tiếp.
+   Ra `KET_QUA=thieu-thong-tin` kèm dòng `KHONG_DUNG` thì đọc lý do, nói lại một câu, dừng.
+   Script bắt đúng ba kiểu hỏng hay gặp: chuỗi mẫu còn nguyên (`root@<ip>`), đường dẫn không có
+   thật, và cổng ngoài dải 1–65535. Không có `user@` thì nó tự đặt `deploy` và in dòng `MAC_DINH`
+   để bạn nói lại với người dùng.
+2. **Kiểm kết nối trước khi làm gì khác:**
+   ```
+   ssh -o BatchMode=yes -o ConnectTimeout=8 -p <cổng> <user>@<ip> 'id; lsb_release -ds 2>/dev/null; uname -r'
+   ```
+   Ra được thông tin máy là xong cổng. Lỗi `Permission denied` thì quay lại `xac_thuc`, không đoán
+   tiếp bằng cách thử mật khẩu.
+3. **Đường dẫn dự án:** script đã kiểm thư mục có thật và in đường dẫn tuyệt đối. Vẫn phải xem nó
+   có phải dự án không: có `package.json`, `pyproject.toml`, `go.mod`, `composer.json`, hoặc
+   `index.html`. Không có gì trong số đó thì hỏi lại đường dẫn, đừng đóng gói thư mục cha.
+4. **Ghi phiên, không ghi bí mật:** lưu `.dsh/deploy-session.json` gồm `vps`, `xac_thuc`,
+   `du_an`, `che_do`, giờ mở phiên. Không có mật khẩu, không có khoá riêng tư. Tệp này đã nằm
+   trong `.gitignore`. Lần chạy sau thấy tệp thì hiện lại và hỏi **một** câu xác nhận, không hỏi
+   lại bốn câu.
+5. **Chọn chế độ** theo bảng ở mục 1 rồi đi tiếp, không hỏi thêm.
+
+### 2.2 Mật khẩu: dùng một lần, rồi bỏ
+
+Mật khẩu chỉ để làm đúng một việc: cài khoá công khai lên máy chủ.
+
+```
+ssh-copy-id -p <cổng> <user>@<ip>          # gõ mật khẩu ở dấu nhắc, không truyền qua tham số
+ssh -o BatchMode=yes -p <cổng> <user>@<ip> 'echo khoa-ok'
+```
+
+- Không đưa mật khẩu vào tham số lệnh (`sshpass -p '...'`, `echo '...' | ssh`): nó nằm trong lịch
+  sử shell và trong `ps` của mọi user trên máy đang chạy lệnh.
+- Không ghi mật khẩu vào file nào, kể cả file phiên, kể cả `deploy.log`, kể cả câu trả lời cho
+  người dùng. Nhắc lại mật khẩu trong báo cáo cũng là rò rỉ.
+- Mật khẩu gõ vào thẻ hỏi vẫn nằm trong log phiên ở `~/.dsh/sessions/`. Nói thẳng điều đó với
+  người dùng ngay khi nhận, và đề nghị đổi mật khẩu sau khi khoá đã cài xong.
+- `BatchMode` phải bật ở mọi lệnh `ssh` sau bước này. Nó làm lệnh **thất bại thay vì treo** chờ
+  gõ mật khẩu — treo im lặng là kiểu hỏng tệ nhất trong một script tự động.
+- Cài khoá xong mà vẫn vào được bằng mật khẩu là chưa xong: phải tắt `PasswordAuthentication`
+  theo mục 4 bước 2, rồi kiểm lại.
+
+- Mật khẩu đã gửi mà sai: báo một dòng, xin lại **một** lần. Sai lần nữa thì dừng, đề nghị dùng
+  khoá SSH hoặc vào bằng bảng điều khiển của nhà cung cấp.
+
+### 2.3 Phần còn lại của hồ sơ — hỏi đúng lúc cần, không hỏi trước
+
+Ba câu trên là cổng vào. Những ô dưới đây chỉ hỏi khi bước đang làm thật sự cần, và ô nào có giá
+trị mặc định hợp lý thì dùng luôn rồi nói ra một dòng.
+
+| Ô | Mặc định nếu người dùng không nói | Hỏi ở bước |
 |:---|:---|:---|
-| tên miền | `vidu.com`, `www.vidu.com` | cả hai phải có bản ghi A/AAAA trước khi xin chứng chỉ |
-| IP máy chủ | `203.0.113.10` | |
-| hệ điều hành | Ubuntu 24.04 LTS | ảnh gốc của nhà cung cấp, không phải bản tự chế |
-| runtime | Node 22 / Python 3.12 / Go 1.23 / PHP 8.3 | ghi cả phiên bản, không ghi "node" |
-| cổng nội bộ app | `127.0.0.1:3000` | app chỉ nghe loopback, không nghe `0.0.0.0` |
-| user chạy app | `app` | không phải root, không phải user đăng nhập |
-| thư mục phát hành | `/srv/app` | |
-| endpoint kiểm sức khoẻ | `/healthz` | trả 200, không cần đăng nhập, không đụng DB nặng |
-| cơ sở dữ liệu | PostgreSQL 16 trên cùng máy | cổng bind `127.0.0.1` |
-| cách sao lưu | dump hằng đêm ra ngoài máy | phải có trước lần phát hành đầu tiên |
-| IP quản trị | IP tĩnh của người vận hành | dùng cho allowlist SSH và `/admin` |
-| kênh báo sự cố | nhóm chat / số điện thoại | |
+| tên miền | không có mặc định — thiếu là không xin được chứng chỉ, phải hỏi | 4.10 |
+| hệ điều hành | đọc từ `lsb_release -ds` ở bước kiểm kết nối | 2.1 |
+| runtime | suy từ file trong dự án: `package.json` → Node, `pyproject.toml`/`requirements.txt` → Python, `go.mod` → Go, `composer.json` → PHP | 4.7 |
+| cổng nội bộ app | `3000` cho Node, `8000` cho Python, `8080` cho Go/PHP-FPM nghe qua socket | 4.11 |
+| user chạy app | `app` | 4.8 |
+| thư mục phát hành | `/srv/app` | 4.8 |
+| endpoint kiểm sức khoẻ | `/healthz`, thử `/health`, `/healthz`, `/api/health`, `/` theo thứ tự đó và dùng cái trả 200 | 6.2 |
+| cơ sở dữ liệu | không có mặc định — hỏi nếu dự án có migration | 6.3 |
+| IP quản trị | IP công khai hiện tại của máy đang chạy; nói rõ đã lấy IP nào | 4.3 |
+| kênh báo sự cố | không hỏi; báo thẳng trong câu trả lời | 12 |
+
+Không dồn mười hai ô này vào thẻ hỏi đầu tiên: người dùng phải trả lời mười hai câu trước khi thấy
+được việc gì xảy ra là cách chắc chắn nhất để họ bỏ ngang.
+
 
 ## 3. Mười tám lỗi hay bị can thiệp từ ngoài, và chốt ở đâu
 
@@ -373,6 +465,9 @@ Mục tiêu 15 phút đầu là giữ bằng chứng và cắt đường vào, k
 | bật HSTS trước khi HTTPS chạy ổn | trình duyệt khoá cứng 1 năm, không có nút huỷ phía máy chủ |
 | đặt `MemoryDenyWriteExecute=yes` cho Node/JVM/.NET | JIT cần bộ nhớ thực thi, app chết ngay khi khởi động |
 | phát hành thứ chưa qua cổng A | sửa trên production là đắt nhất trong mọi cách sửa |
+| đặt `root@<ip>` làm nhãn lựa chọn trong thẻ hỏi | người dùng bấm vào nhãn, nhận lại đúng chuỗi mẫu, và không có địa chỉ nào để kết nối |
+| đưa mật khẩu vào `sshpass -p`, `echo | ssh`, hay tham số lệnh | nằm trong lịch sử shell và trong `ps` của mọi user trên máy |
+| hỏi lại câu người dùng vừa bỏ trống | họ bỏ trống là đã trả lời; hỏi lại là lý do phổ biến nhất khiến họ đóng phiên |
 
 ## 11. Tệp kèm
 
@@ -384,6 +479,7 @@ Mục tiêu 15 phút đầu là giữ bằng chứng và cắt đường vào, k
 | `scripts/phat-hanh.sh` | phát hành: `phat-hanh.sh <artifact.tar.gz> [sha256]`, quay lui: `phat-hanh.sh --quay-lui` |
 | `scripts/kiem-tra-sau-deploy.sh` | sau mỗi lần phát hành, kiểm từ ngoài vào |
 | `scripts/kiem-tra-may-chu.sh` | kiểm cấu hình máy chủ từ bên trong, chạy sau mục 4 và mỗi tháng |
+| `scripts/kiem-tra-dau-vao.sh` | ngay sau thẻ hỏi ở mục 2: kiểm `vps` và `du_an` có dùng được thật không, tách ra `USER`/`HOST`/`CONG` |
 
 Biến môi trường của `phat-hanh.sh`: `APP_DIR` (mặc định `/srv/app`), `APP_USER` (`app`),
 `SERVICE` (`app`), `HEALTH_URL` (`http://127.0.0.1:3000/healthz`), `KEEP_RELEASES` (`5`),
@@ -396,7 +492,9 @@ từ chối artifact có `.env` và có khoá riêng, dọn bản cũ, hai lần
 nhật ký. Ba template đã kiểm bằng chương trình thật: `nginx -t` và chạy nginx thật (301, 403 cho
 `/.git/HEAD` `/.env` `/.bak`, 405 cho TRACE, đủ header), `sshd -t`, `systemd-analyze verify`.
 Hai script kiểm đã thử cả hai chiều: bắt đúng 9 lỗi trên máy cấu hình sai, và báo ĐẠT trên máy
-dựng bằng template này.
+dựng bằng template này. `kiem-tra-dau-vao.sh` đã thử 22 trường hợp: chặn `root@<ip>` còn nguyên
+chỗ mẫu, chặn đường dẫn không có thật, chặn cổng 99999, và tách đúng `USER`/`HOST`/`CONG` cho cả
+dạng `user@ip`, `user@ip:cổng`, tên miền, và địa chỉ không có `user@`.
 
 Chưa kiểm, phải tự xác nhận trên máy thật: `ufw`, `fail2ban`, `certbot`, `timedatectl`,
 `unattended-upgrades`, và `systemd` chạy thật (container chỉ stub được `systemctl`). Ba thứ này
@@ -407,19 +505,24 @@ bật lên chỉ sinh cảnh báo `ssl_stapling ignored` mỗi lần `nginx -t`.
 
 ## 12. Bàn giao
 
-Báo cho người dùng đúng bảy dòng, không hơn:
+Báo cho người dùng đúng tám dòng, không hơn:
 
 ```
+VPS:                 deploy@203.0.113.10:22
+Dự án đã đẩy:        /path/to/du-an → /srv/app
 Tên miền:            vidu.com
 Bản đang chạy:       2026-12-13T04-15-02-137Z (sha256 <8 ký tự đầu>)
 Cổng mở:             22 (chỉ IP quản trị), 80, 443
 Bí mật:              /etc/app/app.env, 640 root:app
 Đường lui:           sudo /srv/app/bin/phat-hanh.sh --quay-lui
 Kiểm bảo mật:        scripts/kiem-tra-sau-deploy.sh — 0 HỎNG, <n> CẢNH BÁO
-Nhật ký phát hành:   /srv/app/deploy.log
 ```
 
-Cảnh báo còn lại phải nêu kèm lý do, không giấu trong log.
+Cảnh báo còn lại phải nêu kèm lý do, không giấu trong log. Phiên làm việc ghi ở
+`.dsh/deploy-session.json` (không có mật khẩu) để lần sau chỉ cần xác nhận một câu.
+
+Dòng "Dự án đã đẩy" không chỉ là thông tin: nó là thứ duy nhất chứng minh đúng thư mục nào đã lên
+máy nào, và là chỗ để lần ra khi hai dự án cùng tên nằm trên một VPS.
 
 ## 13. Liên hệ 4S
 

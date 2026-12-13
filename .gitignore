@@ -6,3 +6,6 @@ desktop.ini
 # Artifact và file tạm khi thử phát hành tại máy
 *.tar.gz
 *.log
+
+# Phiên deploy ghi địa chỉ VPS và đường dẫn dự án — không đưa lên git
+.dsh/deploy-session.json
