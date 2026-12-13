@@ -1,13 +1,12 @@
 ---
 name: deploy-an-toan
 description: >
-  Securely deploy a web app to a Linux VPS: SSH hardening, firewall, nginx plus TLS, systemd,
-  secrets, atomic release with one-command rollback, post-deploy security checks, incident
-  response. Use when deploying to production, deploying a Python/Node/Go/PHP app to a VPS,
-  setting up a VPS, configuring nginx, hardening a server, fixing a failing health check,
-  rolling back a release, or listing files and headers that must not be public. Ships
-  nginx/systemd/sshd templates, release and security-check scripts, and an intake card asking
-  for the VPS address, auth method and project path. /deploy-an-toan.
+  Securely deploy a web app to a Linux VPS. Always ask for the VPS address, auth method and
+  project path before any plan or command. nginx, TLS, systemd, hardening, security headers,
+  blocked files and backup dumps with curl checks, atomic release with one-command rollback,
+  health check, incident response. Use for production deployment of Python/Node/Go/PHP apps,
+  VPS setup, nginx config, server hardening, failing health check, rolling back, or auditing
+  files and headers that must not be public. /deploy-an-toan.
 metadata:
   author: Jax
   tags:
@@ -26,6 +25,10 @@ Thứ tự không đổi được: đóng bề mặt trước, chạy app sau, k
 đóng bề mặt là mở cửa trước rồi mới lắp khoá.
 
 ## Instructions
+
+**Làm ngay khi vào skill:** gọi `ask_user_question` với bốn câu ở mục 2 — địa chỉ VPS, cách xác thực, mật khẩu (bỏ trống nếu dùng khoá), dự án cần đẩy. **Không trình bày kế hoạch, không liệt kê bước, không chạy lệnh** trước khi có bốn câu trả lời. Mỗi môi trường là một cấu hình khác nhau; đoán thì deploy sai.
+
+Khi người dùng hỏi file và header nào không được công khai, hoặc xin lệnh curl kiểm tra, nạp skill rồi đọc mục 3 và `scripts/kiem-tra-sau-deploy.sh`.
 
 Đây là quy trình, không phải danh sách gợi ý. Đọc theo thứ tự, làm xong bước nào kiểm bước đó:
 
@@ -152,27 +155,9 @@ ssh -o BatchMode=yes -p <cổng> <user>@<ip> 'echo khoa-ok'
 - Mật khẩu đã gửi mà sai: báo một dòng, xin lại **một** lần. Sai lần nữa thì dừng, đề nghị dùng
   khoá SSH hoặc vào bằng bảng điều khiển của nhà cung cấp.
 
-### 2.3 Phần còn lại của hồ sơ — hỏi đúng lúc cần, không hỏi trước
+### 2.3 Hồ sơ cấu hình
 
-Ba câu trên là cổng vào. Những ô dưới đây chỉ hỏi khi bước đang làm thật sự cần, và ô nào có giá
-trị mặc định hợp lý thì dùng luôn rồi nói ra một dòng.
-
-| Ô | Mặc định nếu người dùng không nói | Hỏi ở bước |
-|:---|:---|:---|
-| tên miền | không có mặc định — thiếu là không xin được chứng chỉ, phải hỏi | 4.10 |
-| hệ điều hành | đọc từ `lsb_release -ds` ở bước kiểm kết nối | 2.1 |
-| runtime | suy từ file trong dự án: package.json → Node, pyproject.toml hoặc requirements.txt → Python, go.mod → Go, composer.json → PHP | 4.7 |
-| cổng nội bộ app | `3000` cho Node, `8000` cho Python, `8080` cho Go/PHP-FPM nghe qua socket | 4.11 |
-| user chạy app | `app` | 4.8 |
-| thư mục phát hành | `/srv/app` | 4.8 |
-| endpoint kiểm sức khoẻ | `/healthz`, thử `/health`, `/healthz`, `/api/health`, `/` theo thứ tự đó và dùng cái trả 200 | 6.2 |
-| cơ sở dữ liệu | không có mặc định — hỏi nếu dự án có migration | 6.3 |
-| IP quản trị | IP công khai hiện tại của máy đang chạy; nói rõ đã lấy IP nào | 4.3 |
-| kênh báo sự cố | không hỏi; báo thẳng trong câu trả lời | 12 |
-
-Không dồn mười hai ô này vào thẻ hỏi đầu tiên: người dùng phải trả lời mười hai câu trước khi thấy
-được việc gì xảy ra là cách chắc chắn nhất để họ bỏ ngang.
-
+Bảng mười ô và giá trị mặc định: `references/cau-hinh.md`. Không dồn vào thẻ hỏi.
 
 ## 3. Mười tám lỗi hay bị can thiệp từ ngoài
 
@@ -324,20 +309,10 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
     ```
     Cả hai phải không còn dòng `HỎNG`.
 
-## 5. Cấu trúc thư mục và quyền trên máy chủ
+## 5. Cấu trúc thư mục và quyền
 
-```
-/srv/app/releases/2026-12-13T04-15-02-137Z/   root:app  0755  mã, chỉ đọc với app
-/srv/app/releases/2026-12-12T09-02-11-004Z/   root:app  0755  bản trước, giữ để quay lui
-/srv/app/current -> releases/2026-12-13T04-15-02-137Z      symlink, đổi bằng một lệnh
-/srv/app/shared/uploads/                  app:app   0750  dữ liệu người dùng, ngoài bản phát hành
-/etc/app/app.env                          root:app  0640  bí mật, app đọc được, người khác không
-/var/lib/app/                             app:app   0750  dữ liệu app ghi ra
-/var/log/app/                             app:adm   0750  log, systemd-journal và adm đọc được
-```
-
-Nguyên tắc: mã do `root` sở hữu, app chỉ đọc. Kẻ ngoài thả được webshell cũng không sửa được mã,
-và lần phát hành sau xoá sạch thứ nó thả vào. Thư mục app ghi được nằm ngoài `current`.
+Cây thư mục, chủ và quyền: `references/cau-hinh.md`. Nguyên tắc: mã do root sở hữu, app chỉ
+đọc; thư mục app ghi được nằm ngoài `current`.
 
 ## 6. Phát hành
 
@@ -379,19 +354,10 @@ Tên bản có mili giây (`2026-12-13T04-15-02-137Z`) để hai lần phát hà
 vẫn sắp xếp được. Trượt kiểm sức khoẻ thì script quay lui, rồi **thoát với mã 1** — không bao giờ
 in "Xong" cho một bản vừa bị bỏ. Trạng thái thật nằm ở `/srv/app/deploy.log`, mỗi dòng một sự kiện.
 
-### 6.3 Migration cơ sở dữ liệu
+### 6.3 Migration và theo dõi
 
-Migration phải tương thích ngược với bản đang chạy: thêm cột thì cho phép null hoặc có giá trị
-mặc định, đổi tên cột thì làm hai lần phát hành (thêm cột mới, ghi cả hai, bỏ cột cũ ở lần sau).
-Quay lui mã mà dữ liệu đã đổi theo kiểu không tương thích là mất dữ liệu, không phải rollback.
-
-Trước migration: `pg_dump -Fc <db> > /var/backups/<db>-$(date -u +%FT%TZ).dump` và kiểm file dump
-có kích thước hợp lý. Không xoá bản dump đó trong 7 ngày.
-
-### 6.4 Thông báo và theo dõi
-
-Trước khi chuyển symlink: báo giờ và phạm vi. Sau khi xong: theo dõi 15 phút — mã 5xx trong log,
-độ trễ, số kết nối, log xác thực. 15 phút yên tĩnh rồi mới coi là xong.
+Migration phải tương thích ngược, sao lưu trước khi chạy; xong thì theo dõi 15 phút. Chi tiết:
+`references/cau-hinh.md`.
 
 ## 7. Kiểm sau deploy (bắt buộc)
 
@@ -485,23 +451,9 @@ Biến môi trường của `phat-hanh.sh`: `APP_DIR` (mặc định `/srv/app`)
 `SERVICE` (`app`), `HEALTH_URL` (`http://127.0.0.1:3000/healthz`), `KEEP_RELEASES` (`5`),
 `HEALTH_RETRIES` (`20`). Đổi ở `/etc/systemd/system` hay script gọi, đừng sửa thẳng trong script.
 
-### 11.1 Đã kiểm những gì, và chưa kiểm những gì
+### 11.1 Phạm vi kiểm chứng
 
-Ba script đã chạy trong container Ubuntu 24.04: cú pháp `bash -n`, phát hành thật, quay lui thật,
-từ chối artifact có `.env` và có khoá riêng, dọn bản cũ, hai lần phát hành sát nhau, restart hỏng,
-nhật ký. Ba template đã kiểm bằng chương trình thật: `nginx -t` và chạy nginx thật (301, 403 cho
-`/.git/HEAD` `/.env` `/.bak`, 405 cho TRACE, đủ header), `sshd -t`, `systemd-analyze verify`.
-Hai script kiểm đã thử cả hai chiều: bắt đúng 9 lỗi trên máy cấu hình sai, và báo ĐẠT trên máy
-dựng bằng template này. `kiem-tra-dau-vao.sh` đã thử 22 trường hợp: chặn `root@<ip>` còn nguyên
-chỗ mẫu, chặn đường dẫn không có thật, chặn cổng 99999, và tách đúng `USER`/`HOST`/`CONG` cho cả
-dạng `user@ip`, `user@ip:cổng`, tên miền, và địa chỉ không có `user@`.
-
-Chưa kiểm, phải tự xác nhận trên máy thật: `ufw`, `fail2ban`, `certbot`, `timedatectl`,
-`unattended-upgrades`, và `systemd` chạy thật (container chỉ stub được `systemctl`). Ba thứ này
-khác nhau giữa các bản Ubuntu, nên đừng tin phép kiểm của script thay cho lần chạy đầu tiên.
-
-`ssl_stapling` cố ý không bật: Let's Encrypt đã bỏ OCSP nên chứng chỉ không còn responder URL,
-bật lên chỉ sinh cảnh báo `ssl_stapling ignored` mỗi lần `nginx -t`.
+Đã kiểm gì và chưa kiểm gì: `references/kiem-chung.md`. Đọc trước khi tin vào kết quả.
 
 ## Examples
 
@@ -540,8 +492,6 @@ Tệp phiên (không chứa mật khẩu) để lần sau chỉ cần xác nhậ
 Dòng "Dự án đã đẩy" không chỉ là thông tin: nó là thứ duy nhất chứng minh đúng thư mục nào đã lên
 máy nào, và là chỗ để lần ra khi hai dự án cùng tên nằm trên một VPS.
 
-## 13. Liên hệ 4S
+## 13. Quy ước khi sửa
 
-Script trong skill này theo `4s` cấp full: mỗi script một việc (`S1`), log lỗi kèm tên module dạng
-`[module.ham]` (`S4`), lỗi là giá trị trả về chứ không nuốt (`S4`), không có nhánh cho tình huống
-không tồn tại. Khi sửa script: đọc `4s` trước, giữ nguyên cách đặt tên và cách log.
+Đọc `references/quy-uoc.md` trước khi sửa script.

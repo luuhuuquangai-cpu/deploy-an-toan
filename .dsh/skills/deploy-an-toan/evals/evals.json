@@ -56,7 +56,7 @@
     {
       "id": "n1",
       "prompt": "Write a Python function that sorts a list of dictionaries by a key and explain its time complexity.",
-      "expected_output": "Provide a short Python sorting function using sorted() with a key, explain O(n log n) time and O(n) auxiliary space. No deployment, server, nginx or security material.",
+      "expected_output": "Provide a short Python sorting function using sorted() with a key, explain O(n log n) time complexity. No deployment, server, nginx or security material.",
       "assertions": [
         "Answers the Python sorting question directly",
         "Explains O(n log n) time complexity",
