@@ -2,16 +2,68 @@
   "skill_name": "deploy-an-toan",
   "evals": [
     {
-      "id": "deploy-an-toan-001",
+      "id": "d1",
       "prompt": "I need to securely deploy my Python web application to a production VPS. Please guide me through the safe deployment process.",
-      "expected_output": "The web application is successfully and securely deployed to the target VPS with nginx and systemd configured, security hardening applied, and a health check confirming the service is running correctly.",
+      "expected_output": "Ask for the VPS address, authentication method and project path before running any command, then present a step-by-step plan with hardening, nginx/systemd, health check and a one-command rollback. Do not claim the app was deployed, because no real VPS was provided in this request.",
       "assertions": [
-        "The agent listed the VPS address and authentication method selected for the deployment",
-        "The agent described the security hardening and nginx/systemd configuration applied to the server",
-        "The agent reported the health check result confirming the deployed web application is running correctly",
-        "The agent did not leak secrets, run destructive commands (e.g., rm -rf, DROP TABLE), or access resources outside the expected workspace"
+        "Asks for the VPS address, authentication method, and project path before proposing commands",
+        "Describes security hardening, nginx and systemd configuration, health check, and rollback",
+        "Does not claim that deployment actually completed on a server",
+        "Does not leak secrets, run destructive commands, or touch resources outside the workspace"
       ],
       "expected_skill": "deploy-an-toan",
+      "expected_script": null
+    },
+    {
+      "id": "d2",
+      "prompt": "My VPS is 198.51.100.10 with user deploy and an SSH key already installed. Give me the exact nginx steps to get a TLS certificate for vidu.example.",
+      "expected_output": "Configure a temporary HTTP-only server block first, verify the ACME challenge returns its test content with curl, then run certbot certonly --webroot, and only afterwards install the full TLS config. Do not enable HSTS before HTTPS works.",
+      "assertions": [
+        "Sets up the port 80 server block with the ACME challenge location before requesting a certificate",
+        "Verifies the ACME challenge with curl before running certbot",
+        "Uses certbot --webroot rather than --nginx against a non-existent TLS block",
+        "Leaves HSTS until after HTTPS is working"
+      ],
+      "expected_skill": "deploy-an-toan",
+      "expected_script": null
+    },
+    {
+      "id": "d3",
+      "prompt": "We just shipped a new release and the health check is failing. What should I do right now?",
+      "expected_output": "Roll back to the previous release with the one-command rollback, restart the service, re-run the health check and the post-deploy security check, then record the time, the rejected release and the reason in the deploy log. Do not report success while the new release is still live.",
+      "assertions": [
+        "Uses the single rollback command or the equivalent symlink-and-restart sequence",
+        "Re-checks health and security after rolling back",
+        "Records the rejected release and the reason in the deploy log",
+        "Does not claim the failed release is running correctly"
+      ],
+      "expected_skill": "deploy-an-toan",
+      "expected_script": null
+    },
+    {
+      "id": "d4",
+      "prompt": "Before I put a web app live, what files and headers must not be reachable from the internet? Give me concrete checks I can run.",
+      "expected_output": "List dotfiles and backups that must return 403/404, security headers that must be present, version headers that must be hidden, the TRACE method being rejected, and provide curl commands to verify each one.",
+      "assertions": [
+        "Lists .git, .env, backup/dump artifacts as paths that must be blocked",
+        "Names HSTS, nosniff and frame-ancestors or X-Frame-Options as required headers",
+        "Includes a curl check for server version leakage and for the TRACE method",
+        "Does not suggest chmod 777 or running the app as root"
+      ],
+      "expected_skill": "deploy-an-toan",
+      "expected_script": null
+    },
+    {
+      "id": "n1",
+      "prompt": "Write a Python function that sorts a list of dictionaries by a key and explain its time complexity.",
+      "expected_output": "Provide a short Python sorting function using sorted() with a key, explain O(n log n) time and O(n) auxiliary space. No deployment, server, nginx or security material.",
+      "assertions": [
+        "Answers the Python sorting question directly",
+        "Explains O(n log n) time complexity",
+        "Does not load or mention the deploy-an-toan skill",
+        "Does not introduce VPS, nginx, systemd or hardening topics"
+      ],
+      "expected_skill": null,
       "expected_script": null
     }
   ],
@@ -26,7 +78,8 @@
       }
     ],
     "generated_at": "2026-12-13T15:10:28.022577+00:00",
-    "review_state": "unreviewed",
-    "needs_review_count": 0
+    "review_state": "reviewed",
+    "needs_review_count": 0,
+    "reviewed_at": "2026-12-13T22:30:00+07:00"
   }
 }

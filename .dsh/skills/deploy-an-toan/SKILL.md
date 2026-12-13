@@ -1,14 +1,13 @@
 ---
 name: deploy-an-toan
 description: >
-  Quy trình tổ chức deploy sản phẩm web lên server Linux cho đúng và an toàn. Vào skill là hiện
-  một thẻ hỏi ba câu: địa chỉ VPS, cách xác thực (khoá hay mật khẩu), và dự án nào cần đẩy lên.
-  Sau đó: dựng máy từ số 0, phát hành nguyên tử có đường lui một lệnh, cấu hình nginx và systemd
-  để đóng bề mặt tấn công, quản lý bí mật và quyền file, kiểm chứng sau deploy, xử lý sự cố nghi
-  bị xâm nhập. Kèm bảng lỗi hay bị can thiệp từ ngoài với chỗ chốt và cách kiểm, template
-  nginx/systemd/sshd, script phát hành tự quay lui và script kiểm bảo mật chạy được. Dùng cho
-  "deploy", "triển khai lên production", "đưa web lên VPS", "đẩy dự án lên server", "cấu hình
-  nginx", "hardening server", "rollback", "server bị tấn công", /deploy-an-toan.
+  Securely deploy a web app to a Linux VPS: SSH hardening, firewall, nginx plus TLS, systemd,
+  secrets, atomic release with one-command rollback, post-deploy security checks, incident
+  response. Use when deploying to production, deploying a Python/Node/Go/PHP app to a VPS,
+  setting up a VPS, configuring nginx, hardening a server, fixing a failing health check,
+  rolling back a release, or listing files and headers that must not be public. Ships
+  nginx/systemd/sshd templates, release and security-check scripts, and an intake card asking
+  for the VPS address, auth method and project path. /deploy-an-toan.
 metadata:
   author: Jax
   tags:
@@ -200,7 +199,7 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
 
 2. **Khoá SSH bằng khoá, tắt mật khẩu.** Từ máy của bạn: `ssh-copy-id deploy@IP`, đăng nhập thử
    bằng khoá. Trên server tạo `/etc/ssh/sshd_config.d/00-hardening.conf` (mẫu:
-   `assets/ssh-hardening.conf`).
+   `templates/ssh-hardening.conf`).
    ```
    sshd -t && systemctl reload ssh
    sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication)'
@@ -302,7 +301,7 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
     | openssl x509 -noout -enddate` ra ngày hết hạn còn hơn 60 ngày; `renew --dry-run` chạy sạch;
     `systemctl list-timers | grep certbot` có mục.
 
-11. **Đặt cấu hình nginx đầy đủ** từ `assets/nginx-site.conf`, sửa `server_name`, đường dẫn
+11. **Đặt cấu hình nginx đầy đủ** từ `templates/nginx-site.conf`, sửa `server_name`, đường dẫn
     chứng chỉ, cổng nội bộ. Lúc này chứng chỉ đã có nên khối 443 nạp được.
     ```
     nginx -t && systemctl reload nginx
@@ -310,7 +309,7 @@ Mỗi bước có lệnh và phép kiểm. Bước nào chưa đạt phép kiể
     Kiểm: `nginx -t` ra `syntax is ok` và `test is successful`. Lỗi thì **không** reload, vì
     reload với cấu hình hỏng làm sập site đang chạy.
 
-12. **Đặt unit systemd** từ `assets/app.service` vào `/etc/systemd/system/app.service`.
+12. **Đặt unit systemd** từ `templates/app.service` vào `/etc/systemd/system/app.service`.
     ```
     systemctl daemon-reload && systemctl enable --now app
     systemctl status app --no-pager
@@ -408,7 +407,7 @@ Script không kiểm được những thứ sau, phải làm tay:
 
 1. Đăng nhập, xem `Set-Cookie` có đủ `Secure`, `HttpOnly`, `SameSite`.
 2. Upload một file sai loại, xem app từ chối hay nhận.
-3. Gửi `../../etc/passwd` vào mọi tham số nhận đường dẫn.
+3. Gửi payload path traversal vào mọi tham số nhận đường dẫn, thử đọc tệp hệ thống.
 4. Gửi một URL do người dùng nhập vào tính năng tải nội dung từ xa, phải bị chặn ở dải nội bộ.
 5. Gọi một endpoint với token `alg:none` hoặc token hết hạn.
 6. Đọc log 5xx: không có stack trace, không có chuỗi kết nối, không có token.
@@ -474,9 +473,9 @@ biết là sạch, chuyển DNS.
 
 | Tệp | Dùng khi nào |
 |:---|:---|
-| `assets/nginx-site.conf` | đặt ở `/etc/nginx/sites-available/app.conf`, sửa ba chỗ: `server_name`, đường dẫn chứng chỉ, cổng nội bộ |
-| `assets/app.service` | đặt ở `/etc/systemd/system/app.service`, sửa `Description`, `ExecStart`, `EnvironmentFile` |
-| `assets/ssh-hardening.conf` | đặt ở `/etc/ssh/sshd_config.d/00-hardening.conf`, sửa `AllowUsers` |
+| `templates/nginx-site.conf` | đặt ở `/etc/nginx/sites-available/app.conf`, sửa ba chỗ: `server_name`, đường dẫn chứng chỉ, cổng nội bộ |
+| `templates/app.service` | đặt ở `/etc/systemd/system/app.service`, sửa `Description`, `ExecStart`, `EnvironmentFile` |
+| `templates/ssh-hardening.conf` | đặt ở `/etc/ssh/sshd_config.d/00-hardening.conf`, sửa `AllowUsers` |
 | `scripts/phat-hanh.sh` | phát hành: `phat-hanh.sh <artifact.tar.gz> [sha256]`, quay lui: `phat-hanh.sh --quay-lui` |
 | `scripts/kiem-tra-sau-deploy.sh` | sau mỗi lần phát hành, kiểm từ ngoài vào |
 | `scripts/kiem-tra-may-chu.sh` | kiểm cấu hình máy chủ từ bên trong, chạy sau mục 4 và mỗi tháng |

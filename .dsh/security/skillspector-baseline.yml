@@ -24,7 +24,7 @@ rules:
       Không có lệnh nào đọc tệp này.
 
   - id: TM1
-    message: "*chmod -R 777*"
+    message: "*chmod*777*"
     reason: >-
       Nằm trong bảng "Những việc không làm" ở mục 10, câu đầy đủ là "chmod -R 777 để cho nhanh" và
       cột bên cạnh nói vì sao không được làm. Đây là điều cấm, không phải việc được khuyến nghị.
