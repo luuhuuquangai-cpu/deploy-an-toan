@@ -1,0 +1,6 @@
+# Script bash và file cấu hình phải giữ LF. Trên Windows, autocrlf sẽ đổi sang CRLF khi checkout
+# và shebang thành "#!/usr/bin/env bash\r" — Linux đọc \r là một phần tên lệnh và báo
+# "bash\r: No such file or directory". Đây là lý do file này tồn tại.
+*.sh   text eol=lf
+*.conf text eol=lf
+*.md   text eol=lf

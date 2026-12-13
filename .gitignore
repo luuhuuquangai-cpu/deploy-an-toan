@@ -1,0 +1,8 @@
+# Hệ điều hành và trình soạn thảo để lại rác
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Artifact và file tạm khi thử phát hành tại máy
+*.tar.gz
+*.log
