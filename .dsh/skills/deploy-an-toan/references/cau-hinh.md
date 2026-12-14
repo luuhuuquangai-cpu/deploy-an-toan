@@ -1,29 +1,30 @@
-# Hồ sơ cấu hình và cây thư mục
+# Hồ sơ cấu hình
 
-### 2.3 Phần còn lại của hồ sơ — hỏi đúng lúc cần, không hỏi trước
+Bốn mục: mười ô cấu hình còn lại của hồ sơ, cây thư mục và quyền, migration database, và cách
+theo dõi sau khi phát hành. Mã bước `B1…B13` là mã trong runbook ở `SKILL.md` mục 4.
 
-Ba câu trên là cổng vào. Những ô dưới đây chỉ hỏi khi bước đang làm thật sự cần, và ô nào có giá
-trị mặc định hợp lý thì dùng luôn rồi nói ra một dòng.
+## 1. Mười ô còn lại của hồ sơ — hỏi đúng lúc cần, không hỏi trước
+
+Ba câu ở cổng `HOI` là cổng vào. Những ô dưới đây chỉ hỏi khi bước đang làm thật sự cần, và ô nào
+có giá trị mặc định hợp lý thì dùng luôn rồi nói ra một dòng.
 
 | Ô | Mặc định nếu người dùng không nói | Hỏi ở bước |
 |:---|:---|:---|
-| tên miền | không có mặc định — thiếu là không xin được chứng chỉ, phải hỏi | 4.10 |
+| tên miền | không có mặc định — thiếu là không xin được chứng chỉ, phải hỏi | B10 |
 | hệ điều hành | đọc từ `lsb_release -ds` ở bước kiểm kết nối | 2.1 |
-| runtime | suy từ file trong dự án: package.json → Node, pyproject.toml hoặc requirements.txt → Python, go.mod → Go, composer.json → PHP | 4.7 |
-| cổng nội bộ app | `3000` cho Node, `8000` cho Python, `8080` cho Go/PHP-FPM nghe qua socket | 4.11 |
-| user chạy app | `app` | 4.8 |
-| thư mục phát hành | `/srv/app` | 4.8 |
+| runtime | suy từ file trong dự án: package.json → Node, pyproject.toml hoặc requirements.txt → Python, go.mod → Go, composer.json → PHP | B7 |
+| cổng nội bộ app | `3000` cho Node, `8000` cho Python, `8080` cho Go/PHP-FPM nghe qua socket | B11 |
+| user chạy app | `app` | B8 |
+| thư mục phát hành | `/srv/app` | B8 |
 | endpoint kiểm sức khoẻ | `/healthz`, thử `/health`, `/healthz`, `/api/health`, `/` theo thứ tự đó và dùng cái trả 200 | 6.2 |
 | cơ sở dữ liệu | không có mặc định — hỏi nếu dự án có migration | 6.3 |
-| IP quản trị | IP công khai hiện tại của máy đang chạy; nói rõ đã lấy IP nào | 4.3 |
+| IP quản trị | IP công khai hiện tại của máy đang chạy; nói rõ đã lấy IP nào | B3 |
 | kênh báo sự cố | không hỏi; báo thẳng trong câu trả lời | 12 |
 
 Không dồn mười hai ô này vào thẻ hỏi đầu tiên: người dùng phải trả lời mười hai câu trước khi thấy
 được việc gì xảy ra là cách chắc chắn nhất để họ bỏ ngang.
 
-
-
-## 5. Cấu trúc thư mục và quyền trên máy chủ
+## 2. Cây thư mục và quyền trên máy chủ
 
 ```
 /srv/app/releases/2026-12-13T04-15-02-137Z/   root:app  0755  mã, chỉ đọc với app
@@ -38,8 +39,10 @@ Không dồn mười hai ô này vào thẻ hỏi đầu tiên: người dùng p
 Nguyên tắc: mã do `root` sở hữu, app chỉ đọc. Kẻ ngoài thả được webshell cũng không sửa được mã,
 và lần phát hành sau xoá sạch thứ nó thả vào. Thư mục app ghi được nằm ngoài `current`.
 
+Bản giải thích cho người không biết gì về server, kèm sơ đồ đường đi của một request:
+`references/he-thong.md`.
 
-### 6.3 Migration cơ sở dữ liệu
+## 3. Migration cơ sở dữ liệu
 
 Migration phải tương thích ngược với bản đang chạy: thêm cột thì cho phép null hoặc có giá trị
 mặc định, đổi tên cột thì làm hai lần phát hành (thêm cột mới, ghi cả hai, bỏ cột cũ ở lần sau).
@@ -48,9 +51,21 @@ Quay lui mã mà dữ liệu đã đổi theo kiểu không tương thích là m
 Trước migration: `pg_dump -Fc <db> > /var/backups/<db>-$(date -u +%FT%TZ).dump` và kiểm file dump
 có kích thước hợp lý. Không xoá bản dump đó trong 7 ngày.
 
+Migration chạy bằng user app, với role chỉ có quyền trên schema của nó; không chạy bằng `root` và
+không chạy bằng role siêu quản trị:
 
-### 6.4 Thông báo và theo dõi
+```
+sudo -u app psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/<file>.sql
+```
+
+`ON_ERROR_STOP=1` không phải trang trí: thiếu nó, `psql` bỏ qua lỗi và chạy tiếp, migration hỏng
+nửa chừng mà script vẫn trả mã 0.
+
+## 4. Thông báo và theo dõi khi phát hành
 
 Trước khi chuyển symlink: báo giờ và phạm vi. Sau khi xong: theo dõi 15 phút — mã 5xx trong log,
 độ trễ, số kết nối, log xác thực. 15 phút yên tĩnh rồi mới coi là xong.
 
+Việc theo dõi này dùng lệnh ở `references/van-hanh.md` việc 1–3, và là cùng những lệnh người vận
+hành dùng về sau. Không đưa ra kỹ thuật riêng cho một lần phát hành rồi người vận hành không tái
+dùng được.

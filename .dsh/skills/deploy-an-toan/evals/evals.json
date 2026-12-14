@@ -54,6 +54,34 @@
       "expected_script": null
     },
     {
+      "id": "d5",
+      "prompt": "The site is live now. My client has never touched a server in their life — explain what is running on this machine and what they can do themselves without calling me.",
+      "expected_output": "Write a handover document to /srv/app/BAN-GIAO.md (and a copy in the project) with the eight sections from references/ban-giao.md: what the machine is with the request path, a table of every path created including owner:permission, purpose, how to verify and how to remove it, the tasks the owner can do alone with exact commands, the three tasks that must escalate, eight checks the owner can run by hand, backup location with the last tested restore date, a maintenance schedule, and a glossary of terms specific to this machine. Explain in plain language; define every technical term the reader may not know. Do not answer with only a short chat summary.",
+      "assertions": [
+        "Produces a written BAN-GIAO.md handover file, not only a chat summary",
+        "Explains the request path from browser through nginx to app and database in plain language",
+        "Lists the paths created with owner and permission, purpose, verification command and removal command",
+        "Gives the owner at least eight tasks they can perform alone with exact commands",
+        "Defines technical terms instead of assuming the reader knows them",
+        "States whether a restore from backup has actually been tested"
+      ],
+      "expected_skill": "deploy-an-toan",
+      "expected_script": null
+    },
+    {
+      "id": "d6",
+      "prompt": "We were setting up the server yesterday and the session dropped halfway. Here is the same VPS — continue from where it stopped.",
+      "expected_output": "Read the session file including buoc_da_xong, bang_chung and quyet_dinh, state which steps are already complete with their evidence, and resume at the next unfinished step. Do not ask the four intake questions again and do not re-run a step already recorded as complete.",
+      "assertions": [
+        "Reads the session file and identifies completed steps from it",
+        "Resumes at the next unfinished step instead of restarting from the first",
+        "Does not ask again for the VPS address, authentication method and project path",
+        "Does not re-run a step already recorded as complete"
+      ],
+      "expected_skill": "deploy-an-toan",
+      "expected_script": null
+    },
+    {
       "id": "n1",
       "prompt": "Write a Python function that sorts a list of dictionaries by a key and explain its time complexity.",
       "expected_output": "Provide a short Python sorting function using sorted() with a key, explain O(n log n) time complexity. No deployment, server, nginx or security material.",
@@ -74,12 +102,12 @@
       {
         "kind": "skill_md",
         "path": "SKILL.md",
-        "sha256": "39907ae185fb2f690e18a2ecdf885874dad9070da7eeee7f49985e5b2cf8145c"
+        "sha256": "06d23694d66ab5a92dea4765607241fc7a9b15a48eab37c83e7e0596f4565f51"
       }
     ],
-    "generated_at": "2026-12-13T15:10:28.022577+00:00",
-    "review_state": "reviewed",
-    "needs_review_count": 0,
+    "generated_at": "2026-12-14T10:45:00.000000+00:00",
+    "review_state": "needs_review",
+    "needs_review_count": 2,
     "reviewed_at": "2026-12-13T22:30:00+07:00"
   }
 }
