@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 #
-# kiem-tra-dau-vao.sh — kiểm bốn câu trả lời của cổng HOI trước khi dùng.
+# kiem-tra-dau-vao.sh — kiểm ba câu trả lời của cổng HOI trước khi dùng.
 #
 #   bash kiem-tra-dau-vao.sh --vps "deploy@198.51.100.10:2222" --du-an "/srv/www/app"
 #   bash kiem-tra-dau-vao.sh --vps "root@<ip>" --du-an "."
 #
 # In ra các dòng KEY=VALUE dùng được, và mã thoát 1 kèm lý do nếu có giá trị không dùng được.
 # Không kiểm mật khẩu: script không nhận mật khẩu, để nó không bao giờ đi qua tham số lệnh.
+# --thu-muc-mo là tuỳ chọn: truyền $HOME để script đếm số khoá công khai trong ~/.ssh.
 
 set -uo pipefail
 

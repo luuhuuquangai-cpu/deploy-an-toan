@@ -35,13 +35,14 @@ Thứ tự không đổi được: đóng bề mặt trước, chạy app sau, k
 
 ## Instructions
 
-**Làm ngay khi vào skill:** gọi `ask_user_question` với bốn câu ở mục 2 — địa chỉ VPS, cách xác thực, mật khẩu (bỏ trống nếu dùng khoá), dự án cần đẩy. **Không trình bày kế hoạch, không liệt kê bước, không chạy lệnh** trước khi có bốn câu trả lời. Mỗi môi trường là một cấu hình khác nhau; đoán thì deploy sai.
+**Làm ngay khi vào skill:** gọi `ask_user_question` với ba câu ở mục 2 — địa chỉ VPS, cổng vào (khoá, mật khẩu, hay chưa có gì), dự án cần đẩy. **Không trình bày kế hoạch, không liệt kê bước, không chạy lệnh** trước khi có ba câu trả lời. Mỗi môi trường là một cấu hình khác nhau; đoán thì deploy sai.
 
 Khi người dùng hỏi file và header nào không được công khai, hoặc xin lệnh curl kiểm tra, nạp skill rồi đọc mục 3 và `scripts/kiem-tra-sau-deploy.sh`.
 
 Đây là quy trình, không phải danh sách gợi ý. Đọc theo thứ tự, làm xong bước nào kiểm bước đó:
 
-1. Mục 1–2: hỏi bốn câu, kiểm câu trả lời, mở phiên làm việc. Chưa có địa chỉ VPS thật thì dừng.
+1. Mục 1–2: hỏi ba câu, kiểm câu trả lời, dò khoá, mở phiên làm việc. Chưa có địa chỉ VPS thật
+   thì dừng. Xong thì chạy B0 (mục 2.6) — chỉ đọc, và là thứ quyết định chế độ.
 2. Mục 3: bảng 18 lỗi bị can thiệp từ ngoài, và chốt ở tầng nào. Đọc trước khi dựng máy.
 3. Mục 4–5: dựng máy theo runbook `B1…B13`, mỗi bước có lệnh, phép kiểm, và ai làm. Bước nào
    chưa đạt phép kiểm thì không đi tiếp.
@@ -73,36 +74,45 @@ dùng thì dùng bộ đó, không dùng bảng này.
 
 ## 1. Chọn chế độ
 
-Chế độ suy ra từ câu trả lời ở cổng `HOI` (mục 2), không hỏi thêm một câu riêng.
+Chế độ suy ra từ **kết quả B0** (mục 2.6), không suy ra từ lời người dùng mô tả máy. Người mua VPS
+thường nhận một máy đã có bảng điều khiển, một app cũ, hoặc một khoá SSH họ không biết — "máy
+trắng, mới mua" là điều phải kiểm, không phải điều phải tin.
 
-| Máy chủ đang thế nào | Chế độ | Đọc mục |
-|:---|:---|:---|
-| máy trắng, mới mua, chưa có gì | dựng máy | 4 → 5 → 6 → 7 |
-| đã chạy app, cần đưa bản mới | phát hành | 5 → 6 → 7 |
-| đã chạy nhưng chưa qua mục 4 | phát hành trước, rồi quay lại 4 | 4 sau khi app sống |
-| "kiểm tra có an toàn không", "audit" | kiểm tra | 7 + `scripts/kiem-tra-may-chu.sh` |
-| "bị hack", "nghi xâm nhập", "web lạ" | sự cố | 9, không làm gì khác trước |
+| Kết quả B0 | Máy đang thế nào | Chế độ | Đọc mục |
+|:---|:---|:---|:---|
+| `SACH` | không có app nào | dựng máy | 4 → 5 → 6 → 7 |
+| `SACH` hoặc `LA` đã rõ | có app của bạn, cần đưa bản mới | phát hành, rồi đóng bề mặt | 5 → 6 → 7, rồi 4 |
+| `LA` chưa rõ | có app không phải của bạn | dừng, báo cáo, hỏi | không đi tiếp |
+| `NGHI_BI_CHIEM` | có dấu hiệu bị chiếm | sự cố | 9, và **không ghi gì lên máy** |
+| "kiểm tra có an toàn không", "audit" | — | kiểm tra | 2.6 + 7 + `scripts/kiem-tra-may-chu.sh` |
+| "bị hack", "nghi xâm nhập", "web lạ" | — | sự cố | 9, không làm gì khác trước |
 
-Máy đang chạy mà chưa qua mục 4 thì bản thân máy là lỗ hổng lớn hơn app. Phát hành cho chạy được
-rồi quay lại đóng bề mặt, đừng coi là xong.
+B0 chạy trước mọi thứ ghi và chỉ đọc, nên nó chỉ mất hai phút. Đóng bề mặt mất ba mươi phút nên
+vẫn được phép hoãn — nhưng chỉ hoãn sau khi B0 nói máy không có dấu hiệu bị chiếm.
+
+Máy chưa chẩn đoán mà đã nhận `/etc/app/app.env` là máy đã nhận mật khẩu database và khoá ký. Nếu
+nó đang bị chiếm thì thứ vừa đặt lên là quà, không phải cấu hình.
 
 ## 2. Cổng `HOI` — hỏi ngay, hỏi một lần, bằng thẻ
 
 Vào skill là **gọi `ask_user_question` trước mọi lệnh khác**. Đây là thứ người dùng thấy: một thẻ
-bốn câu hỏi trong giao diện. Bốn câu, một lần gọi, không hỏi lẻ từng câu, không hỏi lại câu đã có
+ba câu hỏi trong giao diện. Ba câu, một lần gọi, không hỏi lẻ từng câu, không hỏi lại câu đã có
 câu trả lời.
 
 | `id` | `header` | `question` | `options` |
 |:---|:---|:---|:---|
 | `vps` | Địa chỉ VPS | "VPS cần đẩy lên là địa chỉ nào? Gõ `user@ip`, thêm `:cổng` nếu SSH khác 22. Ví dụ: `deploy@198.51.100.10`" | **không có** — ô trả lời tự do |
-| `xac_thuc` | Xác thực | "Đăng nhập VPS bằng gì?" | `Khoá SSH có sẵn` — đã có khoá trong `~/.ssh` (khuyến nghị) · `Mật khẩu` — dùng một lần để cài khoá rồi thôi · `Chưa biết` — tôi dò `~/.ssh` rồi báo lại |
-| `mat_khau` | Mật khẩu | "Nếu dùng mật khẩu thì gõ vào đây; dùng khoá SSH thì bỏ trống câu này." | **không có** — ô trả lời tự do |
+| `cong_vao` | Cổng vào | "Bạn vào máy này bằng gì? Chưa rõ thì chọn `Chưa biết` — tôi dò khoá trên máy bạn rồi báo lại." | `Khoá SSH có sẵn` — đã có khoá, tôi tự dò đường dẫn · `Mật khẩu` — dùng một lần để cài khoá rồi thôi · `Chưa biết` — tôi dò `~/.ssh` rồi báo lại |
 | `du_an` | Dự án cần đẩy | "Đẩy dự án nào lên? Gõ đường dẫn tuyệt đối tới thư mục dự án, hoặc chọn thư mục đang mở." | `Dùng thư mục đang mở` — chính workspace này · **hoặc gõ** một đường dẫn khác |
 
-Hai câu `vps` và `mat_khau` **không được có `options`**. Đặt `root@<ip>` làm nhãn lựa chọn là bẫy
-đã thử và đã hỏng: người dùng bấm vào nhãn, hệ thống trả về đúng chuỗi `root@<ip>`, và agent có
-một "địa chỉ" không kết nối được. Lựa chọn chỉ dùng cho câu hỏi có sẵn đáp án cố định; câu cần
-giá trị thật thì để trống cho người dùng gõ.
+**Mật khẩu không nằm trong thẻ.** Không có ô nào để người dùng dán mật khẩu vào chat: thứ gõ vào
+thẻ nằm nguyên trong log phiên ở `~/.dsh/sessions/`, và mật khẩu đã vào log là mật khẩu phải đổi.
+Đường mật khẩu ở mục 2.4 là đường dự phòng có cảnh báo, không phải đường mặc định.
+
+Câu `vps` **không được có `options`**. Đặt `root@<ip>` làm nhãn lựa chọn là bẫy đã thử và đã hỏng:
+người dùng bấm vào nhãn, hệ thống trả về đúng chuỗi `root@<ip>`, và agent có một "địa chỉ" không
+kết nối được. Lựa chọn chỉ dùng cho câu hỏi có sẵn đáp án cố định; câu cần giá trị thật thì để
+trống cho người dùng gõ.
 
 ### 2.0 Câu trả lời không dùng được
 
@@ -110,8 +120,7 @@ Kiểm từng giá trị trước khi dùng, và coi là **thiếu** nếu rơi 
 
 - chứa `<` hoặc `>` — người dùng bấm vào chỗ mẫu chứ chưa gõ địa chỉ thật
 - rỗng, hoặc chỉ có `ip`, `host`, `user`, `đường dẫn`
-- `xac_thuc` là `Khoá SSH` mà `mat_khau` vẫn có giá trị — bỏ qua mật khẩu, không dùng, không nhắc
-  lại nội dung, và nói một dòng là đã bỏ qua vì đang dùng khoá
+- `cong_vao` là chuỗi ngoài ba lựa chọn — không đoán ý, coi như `Chưa biết` và dò khoá
 
 Giá trị không dùng được thì **không hỏi lại bằng thẻ thứ hai**. Nói một câu đúng thứ còn thiếu và
 dừng:
@@ -125,30 +134,31 @@ là "cứ làm đi".
 
 ### 2.1 Xử lý câu trả lời
 
-1. **Kiểm bốn câu trả lời bằng script, đừng tự tách chuỗi bằng mắt:**
+1. **Kiểm ba câu trả lời bằng script, đừng tự tách chuỗi bằng mắt:**
    ```
-   bash scripts/kiem-tra-dau-vao.sh --vps "<vps>" --du-an "<du_an>" --xac-thuc "<xac_thuc>"
+   bash scripts/kiem-tra-dau-vao.sh --vps "<vps>" --du-an "<du_an>" --xac-thuc "<cong_vao>" --thu-muc-mo "$HOME"
    ```
    Ra `KET_QUA=du-thong-tin` và các dòng `USER=`, `HOST=`, `CONG=`, `DU_AN=` thì mới đi tiếp.
+   Dòng `KHOA_SSH=<n>` là số khoá công khai đếm được trong `~/.ssh` — chỉ để biết nên dò tiếp hay
+   chuyển thẳng sang tình huống D ở mục 2.3.
    Ra `KET_QUA=thieu-thong-tin` kèm dòng `KHONG_DUNG` thì đọc lý do, nói lại một câu, dừng.
    Script bắt đúng ba kiểu hỏng hay gặp: chuỗi mẫu còn nguyên (`root@<ip>`), đường dẫn không có
    thật, và cổng ngoài dải 1–65535. Không có `user@` thì nó tự đặt `deploy` và in dòng `MAC_DINH`
    để bạn nói lại với người dùng.
-2. **Kiểm kết nối trước khi làm gì khác:**
-   ```
-   ssh -o BatchMode=yes -o ConnectTimeout=8 -p <cổng> <user>@<ip> 'id; lsb_release -ds 2>/dev/null; uname -r'
-   ```
-   Ra được thông tin máy là xong cổng. Lỗi `Permission denied` thì quay lại `xac_thuc`, không đoán
-   tiếp bằng cách thử mật khẩu.
+2. **Dò khoá rồi kết nối, theo thứ tự ở mục 2.2 và 2.3.** Không đoán đường dẫn khoá, không thử
+   mật khẩu để "xem có vào được không": mục 2.2 dò khoá có sẵn, mục 2.3 thử kết nối và phân loại
+   lỗi thành một trong bốn tình huống. Tình huống nào cũng có đường đi tiếp; không có đường nào
+   là "hỏi lại câu vừa trả lời".
 3. **Đường dẫn dự án:** script đã kiểm thư mục có thật và in đường dẫn tuyệt đối. Vẫn phải xem nó
    có phải dự án không: có tệp khai báo phụ thuộc (package.json, pyproject.toml, go.mod, composer.json), hoặc
    index.html. Không có gì trong số đó thì hỏi lại đường dẫn, đừng đóng gói thư mục cha.
 4. **Ghi phiên, không ghi bí mật:** lưu tệp phiên vào đường dẫn đã có trong `.gitignore`. Không có
    mật khẩu, không có khoá riêng tư. Lần chạy sau thấy tệp thì hiện lại và hỏi **một** câu xác
-   nhận, không hỏi lại bốn câu. Nội dung tệp:
+   nhận, không hỏi lại ba câu. Nội dung tệp:
    ```
    vps=deploy@198.51.100.10:22
-   xac_thuc=khoa
+   cong_vao=khoa
+   can_huong_dan=khong
    du_an=/duong/dan/du-an
    che_do=dung-may
    mo_luc=2026-12-13T14:02:11+07:00
@@ -161,34 +171,146 @@ là "cứ làm đi".
    giữa lúc dựng máy mà thiếu chúng thì lần sau chạy lại bước đã xong và ăn lỗi `user already
    exists`, còn người dùng thì không biết cái nào đã làm rồi. Cập nhật ngay khi bước đó xong, một
    dòng, không để dồn tới cuối phiên.
-5. **Chọn chế độ** theo bảng ở mục 1 rồi đi tiếp, không hỏi thêm.
 
-### 2.2 Mật khẩu: dùng một lần, rồi bỏ
+   `cong_vao` ghi tình huống A–D ở mục 2.3, không ghi lời người dùng chọn. `can_huong_dan=co` khi
+   người dùng ở tình huống C hoặc D, hoặc khi họ hỏi ngược lại một khái niệm cơ bản. Dòng này là
+   thứ để lần sau không phải dò lại từ đầu, và để biết phiên đó cần kèm người dùng ở mức nào.
 
-Mật khẩu chỉ để làm đúng một việc: cài khoá công khai lên máy chủ.
+5. **Chẩn đoán máy trước khi ghi bất cứ thứ gì:** chạy B0 ở mục 2.6, đọc kết luận, **rồi mới**
+   chọn chế độ theo bảng ở mục 1. Chưa có kết luận B0 thì chưa có chế độ, và tuyệt đối chưa ghi gì
+   lên máy.
+
+### 2.2 Dò khoá: khoá ở đâu, khoá nào, dùng được không
+
+"Khoá SSH có sẵn" không phải câu trả lời dùng được: nó không nói khoá nào, ở đâu, có passphrase
+không, và `~/.ssh/config` có ghi đè gì không. Agent tự dò, không hỏi người dùng đường dẫn.
 
 ```
-ssh-copy-id -p <cổng> <user>@<ip>          # gõ mật khẩu ở dấu nhắc, không truyền qua tham số
-ssh -o BatchMode=yes -p <cổng> <user>@<ip> 'echo khoa-ok'
+ls -la ~/.ssh/                                              # Windows: C:\Users\<tên>\.ssh
+ssh -G <host> | grep -Ei '^(identityfile|port|user|proxyjump|hostname) '
+ssh-add -l 2>&1
 ```
+
+Ba thứ phải đọc ra, và cả ba đều đổi cách kết nối:
+
+1. **Khoá nào có mặt** — private key (`id_ed25519`, `id_rsa`, tên khác) và `.pub` đi kèm.
+2. **Cấu hình ghi đè gì** — `ssh -G` in ra giá trị cuối cùng sau khi đọc `~/.ssh/config`. Cổng ở
+   đây **thắng** cổng trong câu trả lời `vps`. Lệch nhau thì nói một dòng và dùng cổng của `ssh -G`.
+3. **Agent đang giữ khoá nào** — `ssh-add -l` rỗng nghĩa là khoá có passphrase sẽ không dùng được ở
+   chế độ `BatchMode`.
+
+Không có `~/.ssh`, hoặc không có private key nào: chuyển thẳng mục 2.3, tình huống C hoặc D. Không
+đoán, không tạo khoá hộ.
+
+### 2.3 Bốn tình huống, và khi nào phải kèm người dùng
+
+Thử kết nối bằng khoá vừa dò, `IdentitiesOnly=yes` để không thử nhầm khoá khác:
+
+```
+ssh -o BatchMode=yes -o IdentitiesOnly=yes -i <khoá> -o ConnectTimeout=8 -p <cổng> <user>@<host> \
+  'id; lsb_release -ds 2>/dev/null; uname -r'
+```
+
+| # | Tình huống | Dấu hiệu | Agent làm | Kèm người dùng |
+|:--|:---|:---|:---|:---|
+| A | có khoá, dùng được | lệnh trên trả `uid=` và tên máy | đi tiếp mục 2.6 | không |
+| B | có khoá, agent chưa nạp | `Permission denied (publickey)` và `ssh-add -l` rỗng | đưa **một** lệnh `ssh-add` | một câu, không phải bài giảng |
+| C | có mật khẩu, chưa có khoá | chọn `Mật khẩu`, hoặc không khoá nào vào được | đưa lệnh `ssh-copy-id` để người dùng tự chạy | có, ba dòng |
+| D | chưa có gì | chọn `Chưa biết`, `~/.ssh` rỗng | hướng dẫn tạo khoá rồi cài lên | **có, đầy đủ** |
+
+"Kèm người dùng" nghĩa là mỗi lần một lệnh: đưa đúng một khối để dán, chờ họ dán kết quả, rồi mới
+đi bước sau. Không đưa cả quy trình mười lệnh rồi hỏi "xong chưa".
+
+Hai luật không đổi được:
+
+- **Khoá riêng không bao giờ rời máy người dùng.** Người dùng dán private key vào chat thì từ chối,
+  một dòng, không thương lượng. Việc duy nhất cần làm là khoá công khai nằm trong
+  `~/.ssh/authorized_keys` của máy chủ.
+- **Không tạo khoá hộ.** Khoá tạo trên máy agent là khoá người dùng không giữ, và lần sau họ lại
+  không vào được máy của chính họ.
+
+Lệnh cho từng tình huống, đưa nguyên khối để người dùng dán:
+
+```
+# B — khoá có passphrase, nạp vào agent rồi thử lại
+ssh-add ~/.ssh/<khoá>
+
+# C — người dùng tự chạy trong terminal của họ, mật khẩu không đi qua chat
+ssh-copy-id -p <cổng> <user>@<host>
+
+# D — chưa có khoá: tạo mới, rồi cài lên máy chủ
+ssh-keygen -t ed25519 -C "<ghi chú>" -f ~/.ssh/id_ed25519
+```
+
+Tình huống C xong thì người dùng dán lại đúng dòng cuối (`Number of key(s) added: 1`), agent kiểm
+lại bằng `BatchMode` rồi đi tiếp. Tình huống D mà chưa có mật khẩu thì khoá công khai được cài qua
+bảng điều khiển của nhà cung cấp — đó là bước duy nhất trong skill này người dùng phải làm ở giao
+diện web.
+
+### 2.4 Mật khẩu: đường dự phòng, có cảnh báo
+
+Chỉ dùng khi tình huống C mà người dùng không chạy được `ssh-copy-id` — máy họ không có OpenSSH
+client, hoặc họ không mở được terminal.
+
+Trước khi nhận, nói đúng một câu: mật khẩu gõ vào đây sẽ nằm trong log phiên ở
+`~/.dsh/sessions/`, và nên đổi sau khi khoá đã cài xong. Người dùng đồng ý thì mới hỏi.
+
+Sau đó vẫn theo ba luật cũ:
 
 - Không đưa mật khẩu vào tham số lệnh (`sshpass -p '...'`, `echo '...' | ssh`): nó nằm trong lịch
   sử shell và trong `ps` của mọi user trên máy đang chạy lệnh.
 - Không ghi mật khẩu vào file nào, kể cả file phiên, kể cả deploy.log, kể cả câu trả lời cho
   người dùng. Nhắc lại mật khẩu trong báo cáo cũng là rò rỉ.
-- Mật khẩu gõ vào thẻ hỏi vẫn nằm trong log phiên ở `~/.dsh/sessions/`. Nói thẳng điều đó với
-  người dùng ngay khi nhận, và đề nghị đổi mật khẩu sau khi khoá đã cài xong.
-- `BatchMode` phải bật ở mọi lệnh `ssh` sau bước này. Nó làm lệnh **thất bại thay vì treo** chờ
-  gõ mật khẩu — treo im lặng là kiểu hỏng tệ nhất trong một script tự động.
-- Cài khoá xong mà vẫn vào được bằng mật khẩu là chưa xong: phải tắt `PasswordAuthentication`
-  theo B2, rồi kiểm lại.
+- `BatchMode` phải bật ở mọi lệnh `ssh` sau bước này. Nó làm lệnh **thất bại thay vì treo** chờ gõ
+  mật khẩu — treo im lặng là kiểu hỏng tệ nhất trong một script tự động.
 
-- Mật khẩu đã gửi mà sai: báo một dòng, xin lại **một** lần. Sai lần nữa thì dừng, đề nghị dùng
-  khoá SSH hoặc vào bằng bảng điều khiển của nhà cung cấp.
+Cài khoá xong mà vẫn vào được bằng mật khẩu là chưa xong: phải tắt `PasswordAuthentication` theo
+B2, rồi kiểm lại. Mật khẩu sai: báo một dòng, xin lại **một** lần; sai lần nữa thì dừng, đề nghị
+dùng khoá SSH hoặc vào bằng bảng điều khiển của nhà cung cấp.
 
-### 2.3 Hồ sơ cấu hình
+### 2.5 Hồ sơ cấu hình
 
 Bảng mười ô và giá trị mặc định: `references/cau-hinh.md`. Không dồn vào thẻ hỏi.
+
+### 2.6 B0 — chẩn đoán máy, chỉ đọc
+
+Chạy trước **mọi** bước ghi, kể cả trước B1. Đưa script lên máy rồi chạy bằng root:
+
+```
+scp scripts/chan-doan-may.sh <user>@<host>:/tmp/
+ssh -t <user>@<host> 'sudo bash /tmp/chan-doan-may.sh'
+```
+
+Script chỉ đọc: không cài gói, không tạo thư mục, không sửa tệp, không đổi cấu hình, không khởi
+động lại gì. Nó không giả định `/srv/app` hay service `app` tồn tại — đó là điểm khác với
+`scripts/kiem-tra-may-chu.sh`, script kia chấm điểm một máy do skill này dựng nên.
+
+Bảy nhóm nó in ra:
+
+| Nhóm | Kiểm gì | Vì sao phải biết trước |
+|:--|:---|:---|
+| 1 | bản phân phối, kernel, RAM, ảo hoá, ngày cài | biết đang nói chuyện với máy nào |
+| 2 | user có shell, nhóm sudo, `authorized_keys` của mọi user | một khoá lạ ở đây là cửa hậu, và mình đang định thêm khoá thứ hai |
+| 3 | unit đang chạy, unit lỗi, cổng đang nghe | biết ai đang giữ 80/443 trước khi dựng nginx |
+| 4 | cron của mọi user, `/etc/cron.d`, timer | chỗ kinh điển để cài lại sau khi bị chiếm |
+| 5 | dấu hiệu bị chiếm: tiến trình chạy từ `/tmp`, setuid lạ, uid 0 thứ hai, `ld.so.preload`, đào tiền mã hoá | nhóm quyết định có được đặt bí mật lên máy hay không |
+| 6 | site nginx đang bật, database có sẵn, `/srv/app` có sẵn | biết cái gì sẽ đụng nhau |
+| 7 | dung lượng đĩa và inode | đầy đĩa là app chết sau ba tuần, và không ai nhớ ra để kiểm |
+
+Ba kết luận, mỗi kết luận mở một đường khác nhau:
+
+| Kết luận | Nghĩa | Được làm gì |
+|:---|:---|:---|
+| `SACH` | không có dấu hiệu bị chiếm, không có app lạ | dựng máy theo B1…B13 |
+| `LA` | có app hoặc user chưa rõ nguồn gốc | dừng, báo từng dòng, hỏi trước khi ghi |
+| `NGHI_BI_CHIEM` | có dấu hiệu ở nhóm 5 | **không ghi gì lên máy**, chuyển mục 9 |
+
+Luật tuyệt đối: mã thoát khác 0 thì **không** chạy B1. Kết luận `NGHI_BI_CHIEM` mà vẫn đặt
+`/etc/app/app.env` lên máy là trao mật khẩu database và khoá ký cho người đang ở trong máy. Máy bị
+chiếm ở mức root thì không sửa được cho sạch — dựng máy mới, đừng deploy lên máy cũ.
+
+Ghi kết luận vào tệp phiên (`bang_chung=B0:SACH ...`) cùng vài con số đã đọc, để lần sau không phải
+chạy lại và để biết máy đã đổi gì giữa hai phiên.
 
 ## 3. Mười tám lỗi hay bị can thiệp từ ngoài
 
@@ -535,6 +657,11 @@ biết là sạch, chuyển DNS.
 | hỏi lại câu người dùng vừa bỏ trống | họ bỏ trống là đã trả lời; hỏi lại là lý do phổ biến nhất khiến họ đóng phiên |
 | bàn giao bằng tám dòng chat rồi coi là xong | phiên đóng là mất; người dùng không có gì để đọc lại, và không ai biết máy đã có những gì |
 | viết bàn giao bằng từ nghề mà không định nghĩa | người đọc không hiểu thì không dám đụng vào hệ thống, và lần sau vẫn phải gọi bạn |
+| ghi bí mật lên máy chưa chạy B0 | `/etc/app/app.env` là mật khẩu database và khoá ký; máy đang bị chiếm thì đó là quà, không phải cấu hình |
+| tin lời "máy trắng, mới mua" mà không chạy B0 | VPS mua sẵn thường có bảng điều khiển, app cũ, hoặc khoá SSH của người khác |
+| hỏi mật khẩu trong thẻ chat | mật khẩu nằm nguyên trong `~/.dsh/sessions/`, và đã vào log là phải đổi |
+| nhận private key từ người dùng | khoá riêng không rời máy họ; việc cần làm chỉ là khoá công khai nằm trong `authorized_keys` |
+| tạo khoá SSH hộ người dùng | khoá tạo trên máy agent là khoá họ không giữ, lần sau lại không vào được máy của chính họ |
 
 ## 11. Tệp kèm
 
@@ -550,6 +677,7 @@ biết là sạch, chuyển DNS.
 | `templates/app.service` | đặt ở `/etc/systemd/system/app.service`, sửa `Description`, `ExecStart`, `EnvironmentFile` |
 | `templates/ssh-hardening.conf` | đặt ở `/etc/ssh/sshd_config.d/00-hardening.conf`, sửa `AllowUsers` |
 | `scripts/phat-hanh.sh` | phát hành: `phat-hanh.sh <artifact.tar.gz> [sha256]`, quay lui: `phat-hanh.sh --quay-lui` |
+| `scripts/chan-doan-may.sh` | B0 ở mục 2.6: đọc máy lạ trước khi ghi bất cứ thứ gì, kết luận `SACH` / `LA` / `NGHI_BI_CHIEM` |
 | `scripts/kiem-tra-sau-deploy.sh` | sau mỗi lần phát hành, kiểm từ ngoài vào |
 | `scripts/kiem-tra-may-chu.sh` | kiểm cấu hình máy chủ từ bên trong, chạy sau mục 4 và mỗi tháng |
 | `scripts/kiem-tra-dau-vao.sh` | ngay sau thẻ hỏi ở mục 2: kiểm `vps` và `du_an` có dùng được thật không, tách ra `USER`/`HOST`/`CONG` |
@@ -566,13 +694,14 @@ Biến môi trường của `phat-hanh.sh`: `APP_DIR` (mặc định `/srv/app`)
 
 Ba tình huống thường gặp, và việc đầu tiên phải làm ở mỗi tình huống.
 
-**VPS trắng, chưa có gì.** Người dùng nói "đưa web của tôi lên VPS này". Hỏi bốn câu ở mục 2, chạy
-`kiem-tra-dau-vao.sh`, thử `ssh -o BatchMode=yes` xem vào được chưa, rồi đi runbook từ B1. Không
-cài app trước khi tường lửa và SSH xong: máy chưa đóng bề mặt là máy đang mở. Xong B13 thì ghi bàn
-giao theo mục 12 — người dùng đọc tệp đó, không đọc lại chat.
+**VPS trắng, chưa có gì.** Người dùng nói "đưa web của tôi lên VPS này". Hỏi ba câu ở mục 2, chạy
+`kiem-tra-dau-vao.sh`, dò khoá rồi kết nối (mục 2.2–2.3), chạy B0 (mục 2.6) và đọc kết luận. Chỉ
+khi B0 trả `SACH` mới đi runbook từ B1. "Máy trắng" là điều phải kiểm, không phải điều phải tin.
+Xong B13 thì ghi bàn giao theo mục 12 — người dùng đọc tệp đó, không đọc lại chat.
 
-**Máy đang chạy, cần đưa bản mới.** Hỏi bốn câu, kiểm kết nối, rồi kiểm máy đã qua mục 4 chưa bằng
-`scripts/kiem-tra-may-chu.sh`. Đóng gói artifact ở máy build, `scp` lên, chạy `phat-hanh.sh` với
+**Máy đang chạy, cần đưa bản mới.** Hỏi ba câu, dò khoá, kết nối, rồi chạy B0 trước. B0 trả `LA`
+mà app trên máy không phải của bạn thì dừng và hỏi. B0 sạch thì kiểm máy đã qua mục 4 chưa bằng
+`scripts/kiem-tra-may-chu.sh`, đóng gói artifact ở máy build, `scp` lên, chạy `phat-hanh.sh` với
 sha256. Trượt kiểm sức khoẻ thì script tự quay lui và thoát mã 1 — không phải chạy lại tay.
 
 **Nghi bị xâm nhập.** Không sửa gì trước. Ghi giờ, cắt đường vào, chụp `ps`/`ss`/cron/

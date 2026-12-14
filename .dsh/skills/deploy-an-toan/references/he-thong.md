@@ -122,6 +122,10 @@ hậu quả thì không dùng được.
 | unit / file service | một file mô tả: chạy cái gì, bằng user nào, chết thì sao | sửa file này rồi phải `daemon-reload` mới có tác dụng |
 | journal, `journalctl` | sổ ghi sự kiện của hệ điều hành | log app nằm ở đây, không nằm trong thư mục dự án |
 | user hệ thống | tài khoản chỉ để chạy một dịch vụ, không đăng nhập được | app bị chiếm thì thiệt hại dừng ở quyền của user đó |
+| khoá SSH | một cặp file: khoá riêng giữ ở máy bạn, khoá công khai đặt trên máy chủ | mất khoá riêng là mất đường vào; khoá công khai lộ thì không sao |
+| passphrase | mật khẩu bảo vệ chính file khoá riêng | có nó thì mỗi phiên mới phải mở khoá một lần, gõ sai ba lần là bị hỏi lại |
+| `ssh-agent` | chương trình giữ khoá đã mở trong bộ nhớ của phiên làm việc | đóng máy là agent quên; lệnh `ssh-add` để nạp lại |
+| `authorized_keys` | danh sách khoá công khai được phép vào máy chủ | mỗi dòng là một người vào được; đọc file này là biết ai có cửa |
 | quyền file | ai được đọc, ghi, chạy một file | đặt sai là app không đọc được file cấu hình, và lỗi hiện ra lúc khởi động |
 | symlink | một đường tắt trỏ sang chỗ khác | đổi bản đang chạy là đổi đường tắt, không copy file |
 | bản phát hành (release) | một thư mục mã đã đóng gói, không sửa sau khi tạo | mỗi lần deploy là một thư mục mới, bản cũ còn đó để quay lui |
@@ -138,8 +142,35 @@ hậu quả thì không dùng được.
 | sandbox (systemd) | bộ giới hạn quyền của app ở mức hệ điều hành | app chỉ ghi được vài thư mục; ghi chỗ khác là lỗi ngay |
 | logrotate | tự cắt log cũ để đĩa không đầy | đĩa đầy là app chết; đây là thứ âm thầm giữ nó không đầy |
 
-## 6. Ba câu hỏi hay gặp nhất
+## 6. Khoá SSH: thứ duy nhất bạn phải tự giữ
 
+Một cặp khoá là hai file, và chúng không giống nhau về mức độ nguy hiểm:
+
+- `id_ed25519` — khoá **riêng**. Là chìa khoá. Không gửi cho ai, không dán vào chat, không copy
+  lên máy chủ.
+- `id_ed25519.pub` — khoá **công khai**. Là ổ khoá treo trước cửa. Đây là thứ được đặt vào
+  `~/.ssh/authorized_keys` trên máy chủ.
+
+Treo thêm ổ khoá trước cửa thì vô hại. Đưa chìa cho người khác là mất nhà. Đó là toàn bộ khác biệt
+giữa hai file.
+
+| Việc | Hậu quả |
+|:---|:---|
+| mất file `id_ed25519` | không vào được máy chủ nữa; phải vào bằng bảng điều khiển nhà cung cấp để cài khoá mới |
+| dán `id_ed25519` vào chat, email, ảnh chụp | ai đọc được cũng vào được máy chủ; xoá dòng đó khỏi `authorized_keys` ngay, và tạo cặp khoá mới |
+| đặt passphrase cho khoá | mỗi phiên làm việc mới phải gõ một lần; quên passphrase vẫn đổi được, khoá không mất |
+| nghi máy mình bị nhiễm | coi như khoá riêng đã lộ: tạo cặp mới, cài lên, xoá cặp cũ khỏi mọi `authorized_keys` |
+
+Muốn biết mình đang dùng khoá nào cho một máy:
+
+```
+ssh -v <user>@<host> 2>&1 | grep -Ei 'offering|identity file'
+```
+
+Dòng `Offering public key:` là khoá đang được đưa ra; dòng `Server accepts key:` là khoá được nhận.
+Hai dòng này trả lời câu "khoá của tôi ở đâu" chính xác hơn mọi lần đoán.
+
+## 7. Ba câu hỏi hay gặp nhất
 **"Tôi muốn sửa một chữ trên web thì sửa ở đâu?"**
 Ở máy của bạn, rồi phát hành bản mới. Không sửa file trên máy chủ: bản phát hành sau ghi đè, và
 không ai còn biết máy đang chạy mã gì. Nếu bản sửa chỉ là nội dung trong database thì sửa qua

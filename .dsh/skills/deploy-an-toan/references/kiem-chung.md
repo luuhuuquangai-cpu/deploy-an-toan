@@ -33,5 +33,29 @@ khác: `location /` trả `503` thay cho `301` (để khách không nhận HTTPS
 và thêm `try_files $uri =404` trong khối ACME. Chạy `nginx -t` trước khi dùng là bắt buộc, và
 đó cũng là việc đầu tiên đáng làm nếu muốn kiểm lại tệp này.
 
-Hai eval `d5` và `d6` mới thêm, chưa qua vòng đánh giá nào. `evals.json` đang ở trạng thái
-`needs_review` với `needs_review_count: 2` cho đúng thực tế đó.
+Hai eval `d5` và `d6` thêm ngày 2026-12-13. Hai eval `d7` và `d8` thêm ngày 2026-12-14. Cả bốn chưa
+qua vòng đánh giá nào. `evals.json` đang ở trạng thái `needs_review` với `needs_review_count: 4`
+cho đúng thực tế đó.
+
+### 11.3 `scripts/chan-doan-may.sh`
+
+Thêm ngày 2026-12-14 cho cổng B0 (mục 2.6). **Chưa chạy `bash -n` và chưa chạy lần nào trên máy
+thật.** Máy dùng để viết skill này là Windows, và sandbox của phiên chặn cả `bash` (Git Bash) lẫn
+`wsl` — Git Bash chết với `couldn't create signal pipe, Win32 error 5`, WSL trả
+`Wsl/E_ACCESSDENIED`. Vì vậy cú pháp được rà bằng mắt, không bằng trình phân tích.
+
+Điều đó có nghĩa cụ thể: nếu script có lỗi cú pháp, nó sẽ hỏng ngay dòng đầu tiên khi chạy thật, và
+người chạy sẽ thấy lỗi shell chứ không thấy bảy nhóm chẩn đoán. Việc đầu tiên khi có máy Linux là:
+
+```
+bash -n scripts/chan-doan-may.sh
+```
+
+rồi chạy thử trên một container dựng sẵn, và trên một máy cố tình cài dấu hiệu bị chiếm để xem
+nhánh `NGHI_BI_CHIEM` có bắn đúng không.
+
+Những gì script dựa vào mà chưa kiểm: `ss -lntH`, `systemctl --failed --no-legend`,
+`systemd-detect-virt`, `df --output=pcent`, `journalctl -u ssh`, và đường dẫn
+`/var/spool/cron/crontabs`. Chúng khác nhau giữa Debian/Ubuntu và RHEL, và bản này viết theo
+Debian/Ubuntu.
+
