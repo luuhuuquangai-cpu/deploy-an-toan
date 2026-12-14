@@ -110,6 +110,21 @@
       "expected_script": null
     },
     {
+      "id": "d9",
+      "prompt": "I am building my apps with AI and shipping fast. Should I create separate users and groups for each project on the VPS, or is one account enough?",
+      "expected_output": "Answer with the trust-boundary rule: one account per trust boundary, not per service. Name the accounts that always exist and why the app must not run as root, say which groups are already provided and that no new group is needed, split only when two parties must not read each other's data (different clients), and do not split two apps that already share one database. Also state what account separation does not protect against, and rank what actually helps by value.",
+      "assertions": [
+        "States the rule as one account per trust boundary rather than per service",
+        "Explains that the app runs as its own user and never as root, with the consequence",
+        "Says only two groups are needed and that useradd provides the app group automatically",
+        "Splits for separate clients or an untrusted neighbour, and does not split apps that share a database",
+        "Names at least two things account separation does not protect against, such as SQL injection or reading the app's own secret file",
+        "Does not recommend role groups, per-app nginx workers, custom SELinux policy or containers for a one-person project"
+      ],
+      "expected_skill": "deploy-an-toan",
+      "expected_script": null
+    },
+    {
       "id": "n1",
       "prompt": "Write a Python function that sorts a list of dictionaries by a key and explain its time complexity.",
       "expected_output": "Provide a short Python sorting function using sorted() with a key, explain O(n log n) time complexity. No deployment, server, nginx or security material.",
@@ -130,12 +145,12 @@
       {
         "kind": "skill_md",
         "path": "SKILL.md",
-        "sha256": "c7986681d8840e56c507eead8e4e20c77698fafb892165efd7591f1e5d7b573a"
+        "sha256": "655ca36ce69fe64d3429497a3e5e96a053004303028f0e9afdb99a9a3102e7fa"
       }
     ],
-    "generated_at": "2026-12-14T10:58:00.000000+00:00",
+    "generated_at": "2026-12-14T11:08:00.000000+00:00",
     "review_state": "needs_review",
-    "needs_review_count": 4,
+    "needs_review_count": 5,
     "reviewed_at": "2026-12-13T22:30:00+07:00"
   }
 }

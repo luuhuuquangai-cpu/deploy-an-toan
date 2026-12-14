@@ -272,6 +272,20 @@ dùng khoá SSH hoặc vào bằng bảng điều khiển của nhà cung cấp.
 
 Bảng mười ô và giá trị mặc định: `references/cau-hinh.md`. Không dồn vào thẻ hỏi.
 
+Khi người dùng hỏi những câu dưới đây, đọc `references/he-thong.md` mục 2 rồi trả lời bằng ngôn ngữ
+của họ, không bằng tên tài khoản suông:
+
+- "có cần tách tài khoản, tách nhóm không?" — luật là một tài khoản cho một ranh giới tin cậy,
+  không phải một tài khoản cho một service. Tách khi hai bên không được đọc dữ liệu của nhau;
+  không tách khi chúng vốn dùng chung một database;
+- "app chạy bằng user nào?" — bằng `app`, không bao giờ bằng `root`, và nói kèm hậu quả: một lỗi
+  trong app thành sự cố nhỏ thay vì mất máy;
+- "có cần làm thêm X cho an toàn không?" — trả lời theo thứ tự ưu tiên ở mục 2.6 của tệp đó, và nói
+  thẳng cái nào không đáng làm ở quy mô một người.
+
+Không tự thêm tầng phân quyền mà người dùng không hỏi. Một dự án của một người cần đúng `root`,
+`deploy`, `app`, và hai nhóm có sẵn.
+
 ### 2.6 B0 — chẩn đoán máy, chỉ đọc
 
 Chạy trước **mọi** bước ghi, kể cả trước B1. Đưa script lên máy rồi chạy bằng root:
@@ -662,6 +676,8 @@ biết là sạch, chuyển DNS.
 | hỏi mật khẩu trong thẻ chat | mật khẩu nằm nguyên trong `~/.dsh/sessions/`, và đã vào log là phải đổi |
 | nhận private key từ người dùng | khoá riêng không rời máy họ; việc cần làm chỉ là khoá công khai nằm trong `authorized_keys` |
 | tạo khoá SSH hộ người dùng | khoá tạo trên máy agent là khoá họ không giữ, lần sau lại không vào được máy của chính họ |
+| dựng tầng phân quyền cho dự án một người | nhóm theo vai trò, ACL, policy SELinux tự viết: mất thời gian, và thứ duy nhất chúng cô lập là chính bạn |
+| tách tài khoản giữa hai app dùng chung một database | chúng đã tin nhau qua database; tách ra không mua thêm gì mà mỗi lần thêm app lại phải nhớ thêm một user |
 
 ## 11. Tệp kèm
 

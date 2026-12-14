@@ -1,8 +1,11 @@
 # Hệ thống của bạn là gì
 
-Đọc file này khi bạn không biết gì về server. Bốn mục đầu trả lời "cái máy này đang chạy gì",
-mục 5 là từ điển, mục 6 là ba câu hỏi hay gặp nhất. Không có lệnh nào bắt buộc phải chạy, nên
-đọc lúc nào cũng được.
+Đọc file này khi bạn không biết gì về server. Bốn mục đầu trả lời "cái máy này đang chạy gì và ai
+làm gì trên đó", mục 5 là từ điển, mục 6 nói về khoá SSH, mục 7 là ba câu hỏi hay gặp nhất. Không
+có lệnh nào bắt buộc phải chạy, nên đọc lúc nào cũng được.
+
+Mục 2 là mục dày nhất, và là mục nên đọc nếu bạn đang tự hỏi "có cần tách tài khoản, tách nhóm
+không, hay cứ để một user cho nhanh".
 
 Con số trong file này là mặc định của skill. Bản thật của dự án bạn nằm ở `/srv/app/BAN-GIAO.md`
 — file đó ghi đúng cổng, đúng đường dẫn, đúng tên miền của máy bạn.
@@ -41,21 +44,121 @@ Bốn câu để nhớ:
 - **Mã nguồn không sửa trên máy chủ.** Máy chủ nhận bản đóng gói từ máy bạn. Sửa tay trên máy chủ
   thì lần phát hành sau ghi đè mất, và không ai biết đã sửa gì.
 
-## 2. Máy chủ có những "người" nào
+## 2. Tài khoản trên máy: ai làm gì, và khi nào cần thêm người
 
-Mỗi dòng là một tài khoản trên máy. Chúng không phải người, mà là chủ sở hữu của tiến trình và file.
+Mỗi dòng dưới đây là một tài khoản trên máy. Chúng không phải người, mà là chủ sở hữu của tiến
+trình và file: một tiến trình chạy dưới tài khoản nào thì chỉ làm được những gì tài khoản đó làm
+được, không hơn.
 
-| Tài khoản | Nó làm gì | Có đăng nhập được không |
+| Tài khoản | Nó làm gì | Đăng nhập được không | Nếu tài khoản này bị chiếm |
+|:---|:---|:---|:---|
+| `root` | toàn quyền, sửa được mọi file | chỉ khi bạn cho phép; skill này **tắt** | mất cả máy |
+| `deploy` | bạn SSH vào và chạy lệnh quản trị bằng `sudo` | có, bằng khoá SSH | kẻ đó quản trị được máy |
+| `app` | chạy app của bạn | không, shell bị khoá (`nologin`) | chỉ file của app, không `sudo` |
+| `www-data` | nginx đọc file và trả cho khách | không | chỉ file nginx đọc được |
+| `postgres` | sở hữu dữ liệu database | không | toàn bộ database |
+
+### 2.1 Câu quan trọng nhất: app chạy bằng `app`, không bằng `root`
+
+Đây là câu đáng nhớ hơn cả file này, và nó có hậu quả cụ thể đo được:
+
+- App chạy bằng `root`: một lỗi trong app thành toàn quyền máy. Kẻ khai thác đọc được mọi file,
+  cài được cron, thay được nginx, và dùng máy bạn làm bàn đạp cho việc khác.
+- App chạy bằng `app`: kẻ đó có đúng thư mục của app. Không `sudo`, không shell, không đụng được
+  nginx, không đụng được app khác trên cùng máy.
+
+Bạn mất một buổi tối thay vì mất máy. Giá của việc này là một dòng trong file service:
+
+```ini
+User=app
+Group=app
+```
+
+Vì sao điều này quan trọng hơn với app do AI viết: code viết nhanh thường chưa được rà kỹ chỗ nhận
+dữ liệu từ người dùng, và đó đúng là điều kiện để một lỗ đọc file hay một câu SQL nối chuỗi thành
+lỗ thật. Không phải vì AI viết dở, mà vì tốc độ viết luôn nhanh hơn tốc độ rà. Xác suất có lỗ cao
+hơn thì tài khoản `app` có giá trị cao hơn, không phải thấp hơn.
+
+### 2.2 "Nhóm" là gì, và bạn cần mấy nhóm
+
+Nhóm (group) không phải một tài khoản thứ hai. Nó là cách cấp cùng một quyền cho nhiều tài khoản:
+file thuộc nhóm `www-data` thì mọi tiến trình chạy bằng `www-data` đọc được.
+
+Bạn chỉ cần đúng hai nhóm, và cả hai tự có:
+
+| Nhóm | Ai ở trong | Để làm gì |
 |:---|:---|:---|
-| `root` | toàn quyền, sửa được mọi file | chỉ khi bạn cấu hình cho phép; skill này **tắt** |
-| `deploy` | bạn dùng để SSH vào và chạy lệnh quản trị | có, bằng khoá SSH |
-| `app` | chạy app của bạn | không, shell bị khoá (`nologin`) |
-| `www-data` | nginx đọc file và trả cho khách | không |
-| `postgres` | sở hữu dữ liệu PostgreSQL | không |
+| `app` | chỉ user `app` | app ghi được thư mục upload của chính nó |
+| `www-data` | nginx | nginx đọc được file danh sách tài khoản (`0640 root:www-data`) |
 
-Điểm quan trọng nhất: **app chạy bằng `app`, không bằng `root`.** Nếu kẻ lạ khai thác được lỗi
-trong app, hắn có quyền của `app` — đọc được dữ liệu của app, và không làm gì được với phần còn
-lại của máy. Chạy app bằng `root` thì một lỗi nhỏ thành toàn quyền máy chủ.
+Không có nhóm nào khác cần tạo. `useradd --system --user-group app` sinh luôn nhóm `app` cùng tên,
+đó là lý do lệnh có tham số `--user-group`.
+
+### 2.3 Khi nào cần thêm tài khoản, khi nào không
+
+Luật một dòng: **một tài khoản cho một ranh giới tin cậy, không phải một tài khoản cho một service.**
+
+Ranh giới tin cậy là chỗ mà hai bên **không được phép đọc dữ liệu của nhau**. Nếu chúng vốn đã đọc
+chung một database thì chúng đã ở cùng một ranh giới, và tách tài khoản không mua thêm gì.
+
+| Tình huống | Tách tài khoản? | Vì sao |
+|:---|:---|:---|
+| hai app của bạn, chung một database | không | chúng đã tin nhau qua database dùng chung |
+| app của khách A cạnh app của khách B | **có** | dữ liệu hai khách không được đọc lẫn nhau, và đây là điều bạn phải nói được với khách |
+| app của khách cạnh app cá nhân của bạn | **có** | một lỗ ở app cá nhân không được kéo theo dữ liệu khách |
+| một app, nhiều thành phần (web + worker) | không | cùng một hệ thống, chỉ khác cách khởi động |
+| bản cũ và bản mới trong lúc chuyển | không | cùng user, khác thư mục phát hành |
+
+Nếu bạn làm dự án cho khách, tách tài khoản không còn là lựa chọn kỹ thuật mà là một dòng trong
+cam kết: *dữ liệu của khách này không đọc được bằng app của khách kia*. Đó là thứ bạn phải làm
+được, không phải thứ bạn cân nhắc.
+
+Nếu tất cả là dự án của chính bạn: một tài khoản `app` cho tất cả là đủ, và thêm user chỉ để cho
+đẹp thì đừng thêm.
+
+### 2.4 Tách tài khoản **không** cứu được gì
+
+Nói rõ bốn chỗ để bạn không mua nhầm bảo hiểm:
+
+- **Không cứu dữ liệu khỏi SQL injection.** Tài khoản database của app vẫn xoá được bảng của chính
+  nó — đó là quyền của nó, đúng theo thiết kế. Chỉ có sao lưu mới cứu.
+- **Không giấu được bí mật khỏi kẻ đã chiếm app.** App phải đọc được `/etc/app/app.env`, nên kẻ
+  chiếm được app cũng đọc được. Tách tài khoản giới hạn **phạm vi**, không giấu **nội dung**.
+- **Không thay cho việc vá lỗ hổng phụ thuộc.** App cũ ba năm vẫn là app cũ ba năm, dù chạy dưới
+  tài khoản nào.
+- **Không chặn được leo thang đặc quyền ở nhân máy.** Nó biến "root ngay" thành "root sau, nếu hắn
+  đủ kiên nhẫn". Vẫn đáng làm, nhưng không phải tường thành.
+
+### 2.5 Những thứ không đáng làm ở quy mô một người
+
+Đây là chỗ nghi thức ăn thời gian mà không mua gì:
+
+- nhóm riêng cho từng vai trò (người đọc, người deploy, người kiểm) — bạn là người duy nhất, không
+  có ai để phân biệt;
+- mỗi app một nginx worker riêng — không cô lập được gì, worker vẫn chạy cùng một tài khoản;
+- tự viết policy SELinux hoặc AppArmor — mất một ngày, và bạn sẽ tắt nó lần đầu app không khởi
+  động được;
+- Docker "để cô lập" — thêm một tầng phải cập nhật, và `-p 8080:8080` không có IP là bỏ qua tường
+  lửa hoàn toàn;
+- một tài khoản cho mỗi lập trình viên — bạn là lập trình viên duy nhất;
+- tài khoản cho từng phiên bản phần mềm — phiên bản là thư mục, không phải người.
+
+### 2.6 Nếu chỉ có một buổi cho phần an toàn
+
+Làm theo đúng thứ tự này. Con số là thời gian một lần, không phải mỗi lần deploy.
+
+| # | Việc | Thời gian | Cứu được gì |
+|:--|:---|:---|:---|
+| 1 | sao lưu database và thư mục upload, **và đã thử phục hồi một lần** | 20 phút | chính bạn: migration sai, xoá nhầm, app ghi đè dữ liệu |
+| 2 | app chạy bằng `app`, mã chỉ đọc, upload ngoài webroot | 10 phút | một lỗ trong app thành sự cố nhỏ thay vì mất máy |
+| 3 | không có `.env` trong repo hay trong artifact | 5 phút | khoá vào lịch sử git là khoá đã lộ, phải xoay hết |
+| 4 | SSH chỉ bằng khoá, tường lửa, fail2ban | 15 phút | dò mật khẩu và quét cổng |
+| 5 | tách tài khoản theo ranh giới tin cậy | 10 phút mỗi ranh giới | dữ liệu khách này không lọt sang khách kia |
+| 6 | mọi thứ còn lại | sau, hoặc không bao giờ | — |
+
+Việc 1 đứng trên việc 2 vì lý do rất thực tế: tách tài khoản không cứu bạn khỏi lỗi của chính mình,
+mà ở quy mô này lỗi của chính mình xảy ra thường xuyên hơn bị tấn công rất nhiều. Và một bản sao
+lưu chưa thử phục hồi thì không phải bản sao lưu — nó chỉ là một file nằm đó.
 
 ## 3. Cửa nào mở, cửa nào đóng
 
