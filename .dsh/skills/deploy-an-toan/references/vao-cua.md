@@ -61,7 +61,7 @@ Bỏ trống không phải là đồng ý. Không có `vps` thì không có gì 
    buoc_da_xong=B1,B2,B3
    buoc_dang_lam=B4
    bang_chung=B2:sshd -T ra no/no/no; B3:ufw dung 4 luat
-   quyet_dinh=cong_noi_bo=3082; giu_ban=5; mui_gio=Asia/Saigon; domain=vidu.example
+   quyet_dinh=cong_noi_bo=3000; giu_ban=5; mui_gio=Asia/Saigon; domain=vidu.example
    ```
 
    Ba dòng `buoc_da_xong`, `bang_chung`, `quyet_dinh` là bắt buộc, không phải tuỳ chọn: phiên đứt

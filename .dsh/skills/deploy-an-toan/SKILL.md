@@ -44,6 +44,9 @@ Vào skill là **gọi `ask_user_question` trước mọi lệnh khác** — m�
 trình bày kế hoạch, không liệt kê bước, không chạy lệnh trước khi có ba câu trả lời. Mỗi môi trường
 là một cấu hình khác nhau; đoán thì deploy sai.
 
+Ngoại lệ duy nhất: tệp phiên của phiên trước đã có thì hỏi **một** câu xác nhận, không hỏi lại ba
+câu — chi tiết ở `references/vao-cua.md`.
+
 | `id` | `header` | `question` | `options` |
 |:---|:---|:---|:---|
 | `vps` | Địa chỉ VPS | "VPS cần đẩy lên là địa chỉ nào? Gõ `user@ip`, thêm `:cổng` nếu SSH khác 22. Ví dụ: `deploy@198.51.100.10`" | **không có** — ô trả lời tự do |

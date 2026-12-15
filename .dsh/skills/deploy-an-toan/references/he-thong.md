@@ -1,73 +1,85 @@
-# Hệ thống của bạn là gì
+# Máy chủ của bạn là gì — đọc từ số 0
 
-Đọc file này khi bạn không biết gì về server. Bốn mục đầu trả lời "cái máy này đang chạy gì và ai
-làm gì trên đó", mục 5 là từ điển, mục 6 nói về khoá SSH, mục 7 là ba câu hỏi hay gặp nhất. Không
-có lệnh nào bắt buộc phải chạy, nên đọc lúc nào cũng được.
+<!-- shortcut: L300 việc của tệp này là giải thích máy cho người chưa biết gì; lời giải thích cho
+     người mới cần nhiều chữ hơn bản kỹ thuật, tách tệp khi có người đọc thứ hai cần bản không giải thích -->
 
-Mục 2 là mục dày nhất, và là mục nên đọc nếu bạn đang tự hỏi "có cần tách tài khoản, tách nhóm
-không, hay cứ để một user cho nhanh".
+Tệp này viết cho người **chưa từng chạm vào máy chủ**. Không cần biết lập trình, không cần biết
+gõ lệnh. Bạn đọc hết tệp này là hiểu cái máy đang chạy gì, ai làm gì trên đó, và chỗ nào là chỗ
+nguy hiểm.
 
-Con số trong file này là mặc định của skill. Bản thật của dự án bạn nằm ở `/srv/app/BAN-GIAO.md`
-— file đó ghi đúng cổng, đúng đường dẫn, đúng tên miền của máy bạn.
+Cách đọc:
+
+- Từ nào lạ thì đọc tiếp trong ngoặc — lần đầu xuất hiện, từ đó luôn được giải thích ngay tại chỗ.
+- Con số trong tệp này là **mặc định của skill**. Con số thật của máy bạn nằm ở
+  `/srv/app/BAN-GIAO.md`: cổng thật, đường dẫn thật, tên miền thật. Hai tệp khác nhau thì tin
+  `BAN-GIAO.md`.
+- Không có lệnh nào bắt buộc phải chạy. Tệp này để hiểu, không phải để làm theo.
 
 ## 1. Một khách vào web thì chuyện gì xảy ra
 
-Bảy bước, theo đúng thứ tự. Khách không thấy bước nào trong số này, chỉ thấy trang web hiện ra.
+Khách gõ địa chỉ web vào điện thoại. Bảy bước xảy ra trong khoảng một phần tư giây. Khách không
+thấy bước nào, chỉ thấy trang hiện ra. Bạn cần biết bảy bước này vì **khi web hỏng, chỗ hỏng luôn
+là một trong bảy bước đó**, và biết bước nào thì biết phải xem ở đâu.
 
 ```
 Điện thoại hoặc máy tính của khách
         │  gõ https://vidu.example
         ▼
-  ① DNS: hỏi "vidu.example là máy nào?" → trả về một địa chỉ IP
+   ① DNS — cuốn danh bạ của Internet:
+        hỏi "vidu.example là máy nào?" → trả lời một địa chỉ IP
         │
-        ▼  ② Điện thoại mở kết nối tới IP đó, cổng 443, có mã hoá
-  ③ nginx: phần mềm đứng trước, nhận mọi kết nối từ Internet
-        │     ├─ chặn /.env, /.git, file .sql, .zip
-        │     ├─ trả file tĩnh (ảnh, css, js)
-        │     └─ ghi log vào /var/log/nginx/
-        ▼  ④ nginx chuyển tiếp sang cổng 3082, chỉ trong nội bộ máy
-  ⑤ app của bạn (do systemd giữ chạy, dưới user riêng tên app)
-        │     ├─► ⑥ PostgreSQL ở cổng 5432 — đọc ghi dữ liệu
+        ▼  ② Máy khách mở kết nối tới IP đó, qua cổng 443, có mã hoá
+   ③ nginx — phần mềm đứng trước, nhận mọi kết nối từ Internet
+        │     ├─ chặn các file không được công khai: /.env, /.git, file .sql, .zip
+        │     ├─ trả thẳng ảnh, css, js (không cần app làm gì)
+        │     └─ ghi lại mọi lượt vào /var/log/nginx/
+        ▼  ④ nginx chuyển tiếp vào app, qua cổng 3000, chỉ trong nội bộ máy
+   ⑤ app — chương trình của bạn, do systemd giữ chạy, dưới tài khoản tên app
+        │     ├─► ⑥ PostgreSQL ở cổng 5432 — đọc và ghi dữ liệu
         │     └─► ⑦ /srv/app/shared/uploads — file khách tải lên
         ▼
-   app trả HTML, nginx trả về cho khách
+   app trả HTML, nginx trả về cho điện thoại của khách
 ```
 
-Bốn câu để nhớ:
+Bốn câu để nhớ, và mỗi câu ứng với một chỗ hay hỏng:
 
-- **nginx là người gác cổng.** App của bạn không bao giờ nghe trực tiếp từ Internet. Nếu app
-  chết, khách thấy lỗi 502 của nginx; nếu nginx chết, khách không vào được gì cả.
-- **Cổng 3082 chỉ mở trong máy.** Từ ngoài Internet không ai gọi được vào cổng đó, kể cả bạn.
-  Đây là chủ ý: mọi thứ phải đi qua nginx để còn chặn được file và header.
-- **Dữ liệu nằm ở hai chỗ.** Trong database (bảng, dòng) và trên đĩa (`uploads`). Sao lưu phải
-  có cả hai; chỉ sao lưu database là mất file khách tải lên.
-- **Mã nguồn không sửa trên máy chủ.** Máy chủ nhận bản đóng gói từ máy bạn. Sửa tay trên máy chủ
-  thì lần phát hành sau ghi đè mất, và không ai biết đã sửa gì.
+- **nginx là người gác cổng.** App của bạn không bao giờ nghe trực tiếp từ Internet. Nếu app chết,
+  khách thấy lỗi 502 của nginx; nếu nginx chết, khách không vào được gì cả.
+- **Cổng 3000 chỉ mở trong máy.** Từ Internet không ai gọi được vào cổng đó, kể cả bạn. Đây là chủ
+  ý: mọi thứ phải đi qua nginx thì mới chặn được file và header.
+- **Dữ liệu nằm ở hai chỗ.** Trong database (bảng, dòng) và trên đĩa (`uploads`). Sao lưu phải có
+  cả hai; chỉ sao lưu database là mất file khách tải lên.
+- **Mã nguồn không sửa trên máy chủ.** Máy chủ chỉ nhận bản đóng gói từ máy bạn. Sửa tay trên máy
+  chủ thì lần phát hành sau ghi đè mất, và không ai biết đã sửa gì.
+
+Nếu web hỏng, đọc theo thứ tự này: trình duyệt báo gì (bước ②), nginx còn sống không (③), app còn
+sống không (⑤). `references/van-hanh.md` việc 1 có bảng tra mã lỗi.
 
 ## 2. Tài khoản trên máy: ai làm gì, và khi nào cần thêm người
 
-Mỗi dòng dưới đây là một tài khoản trên máy. Chúng không phải người, mà là chủ sở hữu của tiến
-trình và file: một tiến trình chạy dưới tài khoản nào thì chỉ làm được những gì tài khoản đó làm
-được, không hơn.
+"Tài khoản" ở đây không phải người. Nó là **cái thẻ ra vào** gắn cho một chương trình: chương trình
+chạy dưới thẻ nào thì chỉ mở được những cửa mà thẻ đó mở được, không hơn.
 
-| Tài khoản | Nó làm gì | Đăng nhập được không | Nếu tài khoản này bị chiếm |
+Máy có sẵn ba thẻ (`root`, `www-data`, `postgres`), và skill này tạo thêm hai thẻ: `deploy` và `app`:
+
+| Tài khoản | Nó làm gì | Đăng nhập được không | Nếu thẻ này bị kẻ xấu lấy |
 |:---|:---|:---|:---|
 | `root` | toàn quyền, sửa được mọi file | chỉ khi bạn cho phép; skill này **tắt** | mất cả máy |
-| `deploy` | bạn SSH vào và chạy lệnh quản trị bằng `sudo` | có, bằng khoá SSH | kẻ đó quản trị được máy |
-| `app` | chạy app của bạn | không, shell bị khoá (`nologin`) | chỉ file của app, không `sudo` |
+| `deploy` | bạn dùng để vào máy và chạy lệnh quản trị | có, bằng khoá SSH | kẻ đó quản trị được máy |
+| `app` | chạy app của bạn | không, cửa đăng nhập bị khoá (`nologin`) | chỉ file của app, không `sudo` |
 | `www-data` | nginx đọc file và trả cho khách | không | chỉ file nginx đọc được |
 | `postgres` | sở hữu dữ liệu database | không | toàn bộ database |
 
-### 2.1 Câu quan trọng nhất: app chạy bằng `app`, không bằng `root`
+### 2.1 Câu quan trọng nhất trong cả tệp: app chạy bằng `app`, không bằng `root`
 
-Đây là câu đáng nhớ hơn cả file này, và nó có hậu quả cụ thể đo được:
+Đây là câu đáng nhớ hơn mọi câu khác, và hậu quả của nó đo được:
 
-- App chạy bằng `root`: một lỗi trong app thành toàn quyền máy. Kẻ khai thác đọc được mọi file,
-  cài được cron, thay được nginx, và dùng máy bạn làm bàn đạp cho việc khác.
-- App chạy bằng `app`: kẻ đó có đúng thư mục của app. Không `sudo`, không shell, không đụng được
-  nginx, không đụng được app khác trên cùng máy.
+- **App chạy bằng `root`:** một lỗi trong app thành toàn quyền máy. Kẻ khai thác đọc được mọi file,
+  cài được lệnh chạy định kỳ, thay được nginx, và dùng máy bạn làm bàn đạp tấn công chỗ khác.
+- **App chạy bằng `app`:** kẻ đó có đúng thư mục của app. Không `sudo`, không cửa đăng nhập, không
+  đụng được nginx, không đụng được app khác trên cùng máy.
 
-Bạn mất một buổi tối thay vì mất máy. Giá của việc này là một dòng trong file service:
+Bạn mất một buổi tối thay vì mất máy. Giá của việc này là hai dòng trong file mô tả cách khởi động:
 
 ```ini
 User=app
@@ -75,24 +87,24 @@ Group=app
 ```
 
 Vì sao điều này quan trọng hơn với app do AI viết: code viết nhanh thường chưa được rà kỹ chỗ nhận
-dữ liệu từ người dùng, và đó đúng là điều kiện để một lỗ đọc file hay một câu SQL nối chuỗi thành
+dữ liệu từ người dùng, mà đó đúng là điều kiện để một lỗ đọc file hay một câu SQL nối chuỗi thành
 lỗ thật. Không phải vì AI viết dở, mà vì tốc độ viết luôn nhanh hơn tốc độ rà. Xác suất có lỗ cao
 hơn thì tài khoản `app` có giá trị cao hơn, không phải thấp hơn.
 
 ### 2.2 "Nhóm" là gì, và bạn cần mấy nhóm
 
-Nhóm (group) không phải một tài khoản thứ hai. Nó là cách cấp cùng một quyền cho nhiều tài khoản:
-file thuộc nhóm `www-data` thì mọi tiến trình chạy bằng `www-data` đọc được.
+Nhóm (group) không phải tài khoản thứ hai. Nó là cách **cấp cùng một quyền cho nhiều tài khoản một
+lúc**: file thuộc nhóm `www-data` thì mọi chương trình chạy bằng `www-data` đọc được.
 
-Bạn chỉ cần đúng hai nhóm, và cả hai tự có:
+Bạn cần đúng hai nhóm, và cả hai tự có sau khi tạo tài khoản `app`:
 
 | Nhóm | Ai ở trong | Để làm gì |
 |:---|:---|:---|
-| `app` | chỉ user `app` | app ghi được thư mục upload của chính nó |
-| `www-data` | nginx | nginx đọc được file danh sách tài khoản (`0640 root:www-data`) |
+| `app` | chỉ tài khoản `app` | app ghi được vào thư mục upload của chính nó |
+| `www-data` | nginx | nginx đọc được danh sách tài khoản của khu vực có mật khẩu (`0640 root:www-data`) |
 
-Không có nhóm nào khác cần tạo. `useradd --system --user-group app` sinh luôn nhóm `app` cùng tên,
-đó là lý do lệnh có tham số `--user-group`.
+Không cần tạo nhóm nào khác. Lệnh `useradd --system --user-group app` sinh luôn nhóm `app` cùng
+tên — đó là lý do lệnh có tham số `--user-group`.
 
 ### 2.3 Khi nào cần thêm tài khoản, khi nào không
 
@@ -107,14 +119,14 @@ chung một database thì chúng đã ở cùng một ranh giới, và tách tà
 | app của khách A cạnh app của khách B | **có** | dữ liệu hai khách không được đọc lẫn nhau, và đây là điều bạn phải nói được với khách |
 | app của khách cạnh app cá nhân của bạn | **có** | một lỗ ở app cá nhân không được kéo theo dữ liệu khách |
 | một app, nhiều thành phần (web + worker) | không | cùng một hệ thống, chỉ khác cách khởi động |
-| bản cũ và bản mới trong lúc chuyển | không | cùng user, khác thư mục phát hành |
+| bản cũ và bản mới trong lúc chuyển | không | cùng tài khoản, khác thư mục phát hành |
 
 Nếu bạn làm dự án cho khách, tách tài khoản không còn là lựa chọn kỹ thuật mà là một dòng trong
 cam kết: *dữ liệu của khách này không đọc được bằng app của khách kia*. Đó là thứ bạn phải làm
 được, không phải thứ bạn cân nhắc.
 
-Nếu tất cả là dự án của chính bạn: một tài khoản `app` cho tất cả là đủ, và thêm user chỉ để cho
-đẹp thì đừng thêm.
+Nếu tất cả là dự án của chính bạn: một tài khoản `app` cho tất cả là đủ, và thêm tài khoản chỉ để
+cho đẹp thì đừng thêm.
 
 ### 2.4 Tách tài khoản **không** cứu được gì
 
@@ -162,19 +174,22 @@ lưu chưa thử phục hồi thì không phải bản sao lưu — nó chỉ l�
 
 ## 3. Cửa nào mở, cửa nào đóng
 
+Máy chủ giống một toà nhà có nhiều cửa, mỗi cửa đánh một số gọi là **cổng** (port). Một dịch vụ
+nghe ở cổng nào thì chỉ vào được dịch vụ đó qua cổng đó. Mở nhầm cửa là mở nhầm dịch vụ.
+
 | Cổng | Ai vào được | Để làm gì | Mở hay đóng |
 |:---|:---|:---|:---|
 | 22 | chỉ bạn (khoá SSH, hoặc IP quản trị) | đăng nhập vào máy | mở |
 | 80 | cả Internet | chuyển hướng sang 443, và chỗ xin chứng chỉ | mở |
 | 443 | cả Internet | trang web thật, có mã hoá | mở |
-| 3082 | chỉ trong máy | nginx chuyển tiếp vào app | **không** mở ra ngoài |
+| 3000 | chỉ trong máy | nginx chuyển tiếp vào app | **không** mở ra ngoài |
 | 5432 | chỉ trong máy | app nối vào database | **không** mở ra ngoài |
 
-"Chỉ trong máy" nghĩa là chương trình trên chính máy chủ gọi được, còn từ Internet thì không.
-Muốn kiểm chứng: từ máy tính của bạn chạy `nc -z <IP> 5432`, phải không kết nối được. Nối được
-là database đang lộ, và nó sẽ bị quét trong vài giờ.
+"Chỉ trong máy" nghĩa là chương trình trên chính máy chủ gọi được, còn từ Internet thì không. Muốn
+kiểm chứng: từ máy tính của bạn chạy `nc -z <IP> 5432`, phải **không** kết nối được. Nối được là
+database đang lộ, và nó sẽ bị quét trong vài giờ.
 
-Kiểm bằng một lệnh, ra đúng như bảng trên:
+Kiểm bằng một lệnh, so với bảng trên:
 
 ```
 sudo ss -lntp
@@ -182,12 +197,17 @@ sudo ss -lntp
 
 ## 4. Mấy thư mục quan trọng
 
+Đường dẫn bắt đầu bằng `/` là đường dẫn tính từ gốc của ổ đĩa trên máy chủ. Bạn không cần nhớ hết,
+chỉ cần nhớ **dữ liệu thật nằm ở đâu** và **chỗ nào không được xoá**.
+
 | Đường dẫn | Trong đó có gì | Ai ghi được |
 |:---|:---|:---|
-| `/srv/app/current` | một đường tắt (symlink) trỏ tới bản đang chạy | `root` |
+| `/srv/app/current` | một đường tắt trỏ tới bản đang chạy | `root` |
 | `/srv/app/releases/<thời điểm>/` | mã của từng bản, mỗi bản một thư mục | `root`, app chỉ đọc |
 | `/srv/app/shared/uploads/` | file khách tải lên | `app` |
-| `/etc/app/app.env` | mật khẩu DB, khoá bí mật | `root` ghi, `app` đọc |
+| `/srv/app/bin/phat-hanh.sh` | script phát hành và quay lui | `root` |
+| `/srv/app/deploy.log` | nhật ký từng lần phát hành | `root` |
+| `/etc/app/app.env` | mật khẩu database, khoá bí mật | `root` ghi, `app` đọc |
 | `/etc/nginx/sites-available/` | cấu hình site | `root` |
 | `/etc/systemd/system/` | file mô tả cách khởi động app | `root` |
 | `/var/log/app/` | log app tự ghi | `app` |
@@ -198,39 +218,50 @@ sudo ss -lntp
 Hai điều đáng nhớ:
 
 - **`releases` và `shared` tách nhau có lý do.** Phát hành bản mới là tạo thư mục mới trong
-  `releases`, không đụng tới `shared`. Nhờ vậy file khách tải lên không mất khi bạn cập nhật,
-  và quay lui không kéo theo dữ liệu.
-- **`/srv/app/current` không phải thư mục thật.** Nó là một đường tắt. Đổi bản đang chạy là đổi
-  chỗ nó trỏ tới, tức thời, không copy file nào. Kiểm bằng `readlink -f /srv/app/current`.
+  `releases`, không đụng tới `shared`. Nhờ vậy file khách tải lên không mất khi bạn cập nhật, và
+  quay lui không kéo theo dữ liệu.
+- **`/srv/app/current` không phải thư mục thật.** Nó là một **đường tắt** (symlink): một cái tên
+  trỏ sang chỗ khác. Đổi bản đang chạy là đổi chỗ nó trỏ tới, tức thời, không copy file nào. Kiểm
+  bằng `readlink -f /srv/app/current`.
 
 ## 5. Từ điển
 
 Cột giữa là nghĩa đời thường. Cột phải là điều bạn sẽ thấy hoặc phải làm, vì nghĩa mà không kèm
-hậu quả thì không dùng được.
+hậu quả thì không dùng được. Từ nào chưa gặp thì bỏ qua — quay lại khi gặp.
+
+**Máy, tên miền, kết nối**
 
 | Từ | Nghĩa đời thường | Vậy nên bạn thấy gì |
 |:---|:---|:---|
 | VPS | một máy tính thuê bao, chạy 24/7, bạn có toàn quyền | bạn phải tự cài mọi thứ; nhà cung cấp không cài hộ |
 | IP | địa chỉ của máy trên Internet | đổi IP là đổi DNS, và mất 5–60 phút mới có hiệu lực |
 | DNS | cuốn danh bạ dịch tên miền thành IP | sửa DNS xong chưa thấy đổi ngay là bình thường |
-| bản ghi A | một dòng trong DNS: tên → IP | thiếu dòng này thì domain không trỏ về máy bạn |
+| bản ghi A | một dòng trong DNS: tên → IP | thiếu dòng này thì tên miền không trỏ về máy bạn |
 | cổng (port) | số hiệu cửa của một dịch vụ trên máy | một máy có nhiều cửa; mở nhầm cửa là mở nhầm dịch vụ |
 | HTTPS / TLS | kênh mã hoá giữa trình duyệt và máy chủ | không có nó, mật khẩu người dùng đi qua Internet dạng đọc được |
-| chứng chỉ | giấy chứng nhận domain thuộc về bạn, có hạn | hết hạn là trình duyệt chặn; tự gia hạn nên bạn ít khi thấy |
+| chứng chỉ | giấy chứng nhận tên miền thuộc về bạn, có hạn | hết hạn là trình duyệt chặn; tự gia hạn nên bạn ít khi thấy |
 | Let's Encrypt, certbot | nơi phát chứng chỉ miễn phí và công cụ tự gia hạn | chứng chỉ sống 90 ngày; hỏng gia hạn thì 90 ngày sau mới biết |
+
+**Phần mềm trên máy**
+
+| Từ | Nghĩa đời thường | Vậy nên bạn thấy gì |
+|:---|:---|:---|
 | nginx | phần mềm nhận kết nối từ Internet rồi chia việc | app có sống mà nginx cấu hình sai thì khách vẫn thấy lỗi |
 | reverse proxy | nginx đứng trước app, chuyển tiếp request vào | app không lộ ra Internet; mọi request đi qua một chỗ để chặn |
 | webroot | thư mục nginx coi là gốc của trang | đặt file bí mật vào đây là file đó tải được từ Internet |
-| systemd | chương trình của hệ điều hành giữ các dịch vụ chạy | app chết thì nó tự bật lại; reboot máy là app tự lên |
-| unit / file service | một file mô tả: chạy cái gì, bằng user nào, chết thì sao | sửa file này rồi phải `daemon-reload` mới có tác dụng |
+| systemd | chương trình của hệ điều hành giữ các dịch vụ chạy | app chết thì nó tự bật lại; khởi động lại máy là app tự lên |
+| unit / file service | một file mô tả: chạy cái gì, bằng tài khoản nào, chết thì sao | sửa file này rồi phải `daemon-reload` mới có tác dụng |
 | journal, `journalctl` | sổ ghi sự kiện của hệ điều hành | log app nằm ở đây, không nằm trong thư mục dự án |
-| user hệ thống | tài khoản chỉ để chạy một dịch vụ, không đăng nhập được | app bị chiếm thì thiệt hại dừng ở quyền của user đó |
-| khoá SSH | một cặp file: khoá riêng giữ ở máy bạn, khoá công khai đặt trên máy chủ | mất khoá riêng là mất đường vào; khoá công khai lộ thì không sao |
-| passphrase | mật khẩu bảo vệ chính file khoá riêng | có nó thì mỗi phiên mới phải mở khoá một lần, gõ sai ba lần là bị hỏi lại |
-| `ssh-agent` | chương trình giữ khoá đã mở trong bộ nhớ của phiên làm việc | đóng máy là agent quên; lệnh `ssh-add` để nạp lại |
-| `authorized_keys` | danh sách khoá công khai được phép vào máy chủ | mỗi dòng là một người vào được; đọc file này là biết ai có cửa |
-| quyền file | ai được đọc, ghi, chạy một file | đặt sai là app không đọc được file cấu hình, và lỗi hiện ra lúc khởi động |
-| symlink | một đường tắt trỏ sang chỗ khác | đổi bản đang chạy là đổi đường tắt, không copy file |
+| user hệ thống | tài khoản chỉ để chạy một dịch vụ, không đăng nhập được | app bị chiếm thì thiệt hại dừng ở quyền của tài khoản đó |
+| sandbox (systemd) | bộ giới hạn quyền của app ở mức hệ điều hành | app chỉ ghi được vài thư mục; ghi chỗ khác là lỗi ngay |
+| tường lửa, ufw | danh sách cửa được mở | mặc định chặn hết; mở đúng ba cổng như mục 3 |
+| fail2ban | tự chặn IP đăng nhập sai nhiều lần | bạn không thấy gì cho tới khi bị chặn nhầm và phải gỡ |
+| logrotate | tự cắt log cũ để đĩa không đầy | đĩa đầy là app chết; đây là thứ âm thầm giữ nó không đầy |
+
+**Phát hành và dữ liệu**
+
+| Từ | Nghĩa đời thường | Vậy nên bạn thấy gì |
+|:---|:---|:---|
 | bản phát hành (release) | một thư mục mã đã đóng gói, không sửa sau khi tạo | mỗi lần deploy là một thư mục mới, bản cũ còn đó để quay lui |
 | artifact | file nén chứa mã, đã build ở máy bạn | máy chủ không build, chỉ giải nén; nên máy chủ không cần trình biên dịch |
 | deploy | đưa bản mới lên máy chủ và cho nó chạy | thường mất vài giây, không phải downtime nếu làm đúng |
@@ -240,10 +271,17 @@ hậu quả thì không dùng được.
 | sao lưu, dump | bản chụp dữ liệu tại một thời điểm | có file dump chưa đủ; phải thử phục hồi mới biết nó dùng được |
 | phục hồi (restore) | đổ bản sao lưu trở lại database | làm được hay không là thứ duy nhất chứng minh sao lưu có giá trị |
 | biến môi trường, `.env` | chỗ để mật khẩu và cấu hình, tách khỏi mã | để trong repo là mật khẩu vào lịch sử git, phải đổi hết |
-| tường lửa, ufw | danh sách cửa được mở | mặc định chặn hết; mở đúng ba cổng như mục 3 |
-| fail2ban | tự chặn IP đăng nhập sai nhiều lần | bạn không thấy gì cho tới khi bị chặn nhầm và phải gỡ |
-| sandbox (systemd) | bộ giới hạn quyền của app ở mức hệ điều hành | app chỉ ghi được vài thư mục; ghi chỗ khác là lỗi ngay |
-| logrotate | tự cắt log cũ để đĩa không đầy | đĩa đầy là app chết; đây là thứ âm thầm giữ nó không đầy |
+| symlink | một đường tắt trỏ sang chỗ khác | đổi bản đang chạy là đổi đường tắt, không copy file |
+| quyền file | ai được đọc, ghi, chạy một file | đặt sai là app không đọc được file cấu hình, và lỗi hiện ra lúc khởi động |
+
+**Khoá và đăng nhập**
+
+| Từ | Nghĩa đời thường | Vậy nên bạn thấy gì |
+|:---|:---|:---|
+| khoá SSH | một cặp file: khoá riêng giữ ở máy bạn, khoá công khai đặt trên máy chủ | mất khoá riêng là mất đường vào; khoá công khai lộ thì không sao |
+| passphrase | mật khẩu bảo vệ chính file khoá riêng | có nó thì mỗi phiên mới phải mở khoá một lần, gõ sai ba lần là bị hỏi lại |
+| `ssh-agent` | chương trình giữ khoá đã mở trong bộ nhớ của phiên làm việc | đóng máy là agent quên; lệnh `ssh-add` để nạp lại |
+| `authorized_keys` | danh sách khoá công khai được phép vào máy chủ | mỗi dòng là một người vào được; đọc file này là biết ai có cửa |
 
 ## 6. Khoá SSH: thứ duy nhất bạn phải tự giữ
 
@@ -273,17 +311,23 @@ ssh -v <user>@<host> 2>&1 | grep -Ei 'offering|identity file'
 Dòng `Offering public key:` là khoá đang được đưa ra; dòng `Server accepts key:` là khoá được nhận.
 Hai dòng này trả lời câu "khoá của tôi ở đâu" chính xác hơn mọi lần đoán.
 
-## 7. Ba câu hỏi hay gặp nhất
+## 7. Bốn câu hỏi hay gặp nhất
+
 **"Tôi muốn sửa một chữ trên web thì sửa ở đâu?"**
 Ở máy của bạn, rồi phát hành bản mới. Không sửa file trên máy chủ: bản phát hành sau ghi đè, và
-không ai còn biết máy đang chạy mã gì. Nếu bản sửa chỉ là nội dung trong database thì sửa qua
-trang quản trị của app.
+không ai còn biết máy đang chạy mã gì. Nếu chữ đó nằm trong database (bài viết, sản phẩm) thì sửa
+qua trang quản trị của app, không cần phát hành.
 
 **"File khách tải lên nằm ở đâu, cập nhật web có mất không?"**
-`/srv/app/shared/uploads/`. Không mất: thư mục này nằm ngoài bản phát hành. Nhưng nó chỉ được
-sao lưu nếu bạn sao lưu cả thư mục, không chỉ database.
+`/srv/app/shared/uploads/`. Không mất: thư mục này nằm ngoài bản phát hành. Nhưng nó chỉ được sao
+lưu nếu bạn sao lưu cả thư mục, không chỉ database.
 
 **"Máy chủ khởi động lại thì web có tự lên không?"**
 Có. systemd bật app cùng hệ điều hành, vì unit đã `enable`. Kiểm bằng `systemctl is-enabled app`,
 phải ra `enabled`. Không tự lên chỉ khi unit chưa enable, hoặc app thoát ngay vì thiếu file cấu
 hình — lúc đó `systemctl status app` nói lý do.
+
+**"Tôi không biết gõ lệnh ở đâu."**
+Mở terminal trên máy bạn (Windows: PowerShell hoặc Windows Terminal), rồi gõ
+`ssh deploy@<IP máy chủ>`. Đó là bước "đăng nhập vào máy chủ"; sau đó mọi lệnh trong
+`references/van-hanh.md` gõ tiếp ở dòng nhắc lệnh đó. Tệp kia mở đầu bằng đúng phần này.

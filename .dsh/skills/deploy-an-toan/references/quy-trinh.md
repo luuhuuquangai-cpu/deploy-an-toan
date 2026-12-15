@@ -206,18 +206,22 @@ sudo nginx -t && sudo systemctl reload nginx
 Kiểm: `nginx -t` ra `syntax is ok` và `test is successful`. Lỗi thì **không** reload, vì reload
 với cấu hình hỏng làm sập site đang chạy.
 
-## B12 — Đặt unit systemd. `root`
+## B12 — Đặt unit systemd và script phát hành. `root`
 
-Từ `templates/app.service` vào `/etc/systemd/system/app.service`.
+Từ `templates/app.service` vào `/etc/systemd/system/app.service`, và `scripts/phat-hanh.sh` vào
+`/srv/app/bin/`. Thiếu script này thì đường lui ở `phat-hanh.md` không chạy được: nó là đường lui
+duy nhất có sẵn trên máy, và nó phải do `root` sở hữu để app không sửa được nó.
 
 ```
+sudo install -d -o root -g root -m 0750 /srv/app/bin
+sudo install -o root -g root -m 0750 scripts/phat-hanh.sh /srv/app/bin/phat-hanh.sh
 sudo install -o root -g root -m 0644 templates/app.service /etc/systemd/system/app.service
 sudo systemctl daemon-reload && sudo systemctl enable --now app
 systemctl status app --no-pager
 ```
 
 Kiểm: `active (running)`, và `ps -o user= -p $(systemctl show -p MainPID --value app)` ra
-`app`, không phải `root`.
+`app`, không phải `root`. Kiểm script: `test -x /srv/app/bin/phat-hanh.sh && echo co` ra `co`.
 
 Hỏng: app thoát ngay với `status=226/NAMESPACE` hoặc `EPERM` là sandbox chặt hơn app cần. Nới
 từng dòng trong unit, mỗi lần một dòng, rồi `daemon-reload` và `restart`. Đừng bỏ cả khối sandbox

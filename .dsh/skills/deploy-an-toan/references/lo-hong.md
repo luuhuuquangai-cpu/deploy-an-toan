@@ -36,9 +36,14 @@ nhưng thiếu token, nên từ ngoài liệt kê được cả cây route mà k
 `/adminxx` trả 404 nghĩa là ranh giới route rõ ràng. Điều này không phải lỗ hổng, nhưng nó nói rằng
 kẻ ngoài biết máy có bao nhiêu route quản trị — và dòng 19 là câu hỏi phải trả lời ngay sau đó.
 
-Hai lỗi nữa nằm ở quy trình, không ở cấu hình: cổng quản trị (`/admin`, `/actuator`, `/phpinfo.php`)
-mở công khai, và bản sao lưu nằm trong webroot. Cả hai đều nằm trong danh sách kiểm của
-`scripts/kiem-tra-sau-deploy.sh`.
+Hai việc nữa nằm ở quy trình, không ở cấu hình, đánh tiếp số 21 và 22:
+
+21. **Cổng quản trị mở công khai** (`/admin`, `/actuator`, `/phpinfo.php`): người ngoài dò ra bằng
+    chênh lệch 401/404. Kiểm: `curl -sI https://host/admin` và `curl -sI https://host/phpinfo.php`.
+22. **Bản sao lưu nằm trong webroot**: `backup.zip`, `db.sql` tải được bằng một request. Kiểm:
+    chính dòng 1 của bảng trên.
+
+Cả hai đều nằm trong danh sách kiểm của `scripts/kiem-tra-sau-deploy.sh`.
 
 Ba nhóm đáng nhớ nhất, vì chúng là cửa vào của phần lớn vụ việc:
 

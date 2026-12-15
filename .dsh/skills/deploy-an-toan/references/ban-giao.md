@@ -44,8 +44,8 @@ máy nào, và là chỗ để lần ra khi hai dự án cùng tên nằm trên 
    trống bị hiểu là chưa làm.
 3. **Mỗi dòng trong mục 2 phải có đường gỡ.** Bàn giao mà không nói cách gỡ là bàn giao một nửa:
    người nhận muốn dọn cũng không dám.
-4. **Số liệu phải là số thật của máy này.** Cổng 3082 hay 3000, đường dẫn `/srv/app` hay
-   `/opt/app` — chép từ máy, không chép từ mẫu.
+4. **Số liệu phải là số thật của máy này.** Cổng nội bộ là 3000 hay cổng khác, đường dẫn `/srv/app`
+   hay `/opt/app` — chép từ máy, không chép từ mẫu.
 5. **Tệp phải tự đứng được.** Không viết "xem tin nhắn trước", "như đã nói ở trên". Người đọc tệp
    này có thể chưa từng thấy cuộc trao đổi nào.
 
@@ -91,6 +91,8 @@ https://<domain>. Người dùng vào bằng trình duyệt, không cài gì.
 | `/etc/<app>/app.env` | `root:<app> 0640` | mật khẩu database và khoá bí mật | `stat -c '%a %U:%G'` | `rm`, app không khởi động được nữa |
 | `/srv/app/releases/` | `root:<app> 0755` | chứa từng bản mã, giữ 5 bản gần nhất | `ls -1 \| wc -l` | xoá từng thư mục, giữ bản đang chạy |
 | `/srv/app/current` | symlink | trỏ bản đang chạy | `readlink -f` | đổi sang bản khác |
+| `/srv/app/bin/phat-hanh.sh` | `root:root 0750` | script phát hành và quay lui, chạy bằng `sudo` | `test -x <đường dẫn> && echo co` | `rm -f`, mất đường lui một lệnh |
+| `/srv/app/deploy.log` | `root:<app> 0640` | nhật ký từng lần phát hành, mỗi dòng một sự kiện | `tail -n 5` | `rm`, mất lịch sử phát hành |
 | `/srv/app/shared/uploads/` | `<app>:<app> 0750` | file khách tải lên; **không** mất khi cập nhật | `du -sh` | **không gỡ**: xoá là mất dữ liệu |
 | `/var/backups/` | `root:root 0700` | bản sao lưu database hằng ngày | `ls -lht \| head -3` | xoá theo chính sách lưu trữ, không xoá tay |
 | user `<app>` | user hệ thống | chạy app, không đăng nhập được | `getent passwd <app>` | `userdel <app>` sau khi đã dừng service |

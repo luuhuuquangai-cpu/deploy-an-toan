@@ -7,8 +7,8 @@ hướng của shell người thường bị từ chối trước khi `sudo` k�
 | Tệp | Đích trên máy chủ | Phải sửa trước khi dùng |
 |:---|:---|:---|
 | `nginx-giai-doan-1.conf` | `/etc/nginx/sites-available/app.conf` (tạm, trước khi có chứng chỉ) | `server_name` |
-| `nginx-site.conf` | `/etc/nginx/sites-available/app.conf` (sau khi đã có chứng chỉ) | `server_name`, ba đường dẫn chứng chỉ, cổng nội bộ `127.0.0.1:3000` |
-| `app.service` | `/etc/systemd/system/app.service` | `Description`, `ExecStart`, `EnvironmentFile`, `MemoryMax` |
+| `nginx-site.conf` | `/etc/nginx/sites-available/app.conf` (sau khi đã có chứng chỉ) | `server_name`; ba đường dẫn chứng chỉ; cổng nội bộ `127.0.0.1:3000` ở **hai** chỗ (`proxy_pass` của `/` và của `/healthz`); tên file log `vidu.*.log` nếu tên miền khác |
+| `app.service` | `/etc/systemd/system/app.service` | `Description`; `ExecStart` (runtime và file khởi động thật); `Environment=PORT=3000` phải khớp cổng trong nginx và `HEALTH_URL`; `ReadWritePaths` nếu app ghi chỗ khác; `MemoryMax` |
 | `ssh-hardening.conf` | `/etc/ssh/sshd_config.d/00-hardening.conf` | `AllowUsers` phải là user vận hành thật |
 
 Hai file nginx dùng thay nhau, không dùng cùng lúc: giai đoạn 1 chỉ có cổng 80 để `certbot

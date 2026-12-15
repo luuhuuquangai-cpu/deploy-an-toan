@@ -46,6 +46,11 @@ Biến môi trường của script: `APP_DIR` (mặc định `/srv/app`), `APP_U
 `HEALTH_URL` (`http://127.0.0.1:3000/healthz`), `KEEP_RELEASES` (`5`), `HEALTH_RETRIES` (`20`).
 Đổi ở chỗ script gọi, đừng sửa thẳng trong script.
 
+**Cổng nội bộ là một quyết định, không phải hằng số.** `3000` là mặc định của template và của
+script; máy thật có thể dùng cổng khác, và cổng thật phải khớp ở ba chỗ: `Environment=PORT=` trong
+unit, `proxy_pass` trong nginx, và `HEALTH_URL` khi gọi script. Cổng của máy này ghi ở
+`/srv/app/BAN-GIAO.md` mục 2 — đọc ở đó, đừng chép từ tài liệu.
+
 ## 4. Migration và theo dõi
 
 Migration phải tương thích ngược, sao lưu trước khi chạy; xong thì theo dõi 15 phút. Chi tiết:

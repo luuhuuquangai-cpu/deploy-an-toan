@@ -10,7 +10,7 @@ bash scripts/kiem-tra-sau-deploy.sh https://vidu.example
 ```
 
 Script kiểm đúng góc nhìn kẻ tấn công: chuyển hướng HTTP, phiên bản TLS, hạn chứng chỉ, header bảo
-mật, header lộ phiên bản, 18 đường dẫn nhạy cảm, method `TRACE`, endpoint sức khoẻ. Mã thoát khác 0
+mật, header lộ phiên bản, 15 đường dẫn nhạy cảm, method `TRACE`, endpoint sức khoẻ. Mã thoát khác 0
 khi có dòng `HỎNG`.
 
 ## 2. Kiểm từ trong ra, bằng script

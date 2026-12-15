@@ -105,7 +105,8 @@ sách khoá giữa các bản OpenSSH. Đọc kết quả, đừng so chuỗi ng
 
 `SKILL.md` từ 830 dòng xuống còn một bản đồ: định nghĩa "xong", thẻ ba câu, bảng việc↔tệp, thứ tự
 chạy, bảng chọn chế độ, danh sách kiểm `B1…B13`, ba luật không đổi, từ điển nội bộ, và ba ví dụ.
-Mười ba mục cũ được tách thành tệp riêng, mỗi tệp một việc:
+Chín mục cũ được tách thành tệp riêng, mỗi tệp một việc; bốn mục còn lại ở nguyên trong `SKILL.md`
+vì chúng là thứ phải đọc trước khi tra bất cứ tệp nào:
 
 | Trước | Sau |
 |:---|:---|
@@ -126,3 +127,36 @@ Mười ba mục cũ được tách thành tệp riêng, mỗi tệp một việ
 **Chưa kiểm:** chưa chạy lại vòng eval nào với `SKILL.md` mới. Bốn eval đang `needs_review` vẫn
 `needs_review` — việc chia tệp không làm chúng đúng hơn. Đường trỏ giữa các tệp chưa có bài kiểm
 tự động, chỉ rà bằng mắt và bằng `grep`.
+
+## 6. Soát xung đột và viết lại cho người mới, 2026-12-15 (đợt 2)
+
+Đợt này đối chiếu tài liệu với **thứ chạy thật** — `scripts/*.sh` và `templates/*` — thay vì đối
+chiếu tài liệu với tài liệu. Mười xung đột tìm được, tám cái đã sửa trong đợt này:
+
+| # | Xung đột | Sửa |
+|:--|:---|:---|
+| 1 | `/srv/app/bin/phat-hanh.sh` được nhắc ở 5 tệp, nhưng không bước nào trong runbook cài nó, và `/srv/app/bin` không được tạo — tức đường lui một lệnh không tồn tại trên máy mới | B12 nay tạo `/srv/app/bin` và đặt script `0750 root:root`, kèm phép kiểm `test -x`; `ban-giao.md` mục 2 thêm hai dòng cho script và `deploy.log` |
+| 2 | Cổng nội bộ: `he-thong.md` và `van-hanh.md` nói **3082**, còn `app.service` (`Environment=PORT=3000`), `nginx-site.conf` (`proxy_pass 127.0.0.1:3000`) và `phat-hanh.sh` (`HEALTH_URL`) đều dùng **3000** — người vận hành gõ theo tài liệu sẽ nhận `connection refused` | toàn bộ tài liệu về **3000**; `phat-hanh.md` thêm một đoạn nói cổng là quyết định, phải khớp ở ba chỗ, và cổng thật đọc ở `BAN-GIAO.md` |
+| 3 | `templates.md` nói `nginx-site.conf` sửa "ba chỗ", nhưng cổng nội bộ nằm ở **hai** `proxy_pass`; `app.service` cần sửa `Environment=PORT=` và `ReadWritePaths` mà danh sách không có | bảng trong `templates.md` liệt kê đủ, kèm cảnh báo tên file log mang tên miền mẫu |
+| 4 | `kiem-sau-deploy.md` nói "18 đường dẫn nhạy cảm"; mảng trong `scripts/kiem-tra-sau-deploy.sh` có **15** | sửa thành 15 |
+| 5 | `van-hanh.md` việc 6 ghi cứng `/etc/uniqlo-auth/htpasswd` — tên một dự án cụ thể nằm trong sổ tay chung, và không bước nào tạo khu vực đó | đổi thành `/etc/<tên-dự-án>-auth/htpasswd`, thêm câu "dự án không có khu vực đó thì bỏ qua" |
+| 6 | Cổng `HOI` trong `SKILL.md` đòi ba câu "trước mọi lệnh khác", nhưng `vao-cua.md` nói phiên đã có tệp thì chỉ hỏi **một** câu xác nhận | `SKILL.md` ghi ngoại lệ đó ngay tại cổng |
+| 7 | `lo-hong.md` tự nhận "hai mươi lỗi" rồi nhắc thêm hai lỗi quy trình, không đánh số | hai lỗi đó thành dòng 21 và 22 |
+| 8 | `kiem-chung.md` (chính tệp này) nói "mười ba mục cũ được tách" nhưng bảng chỉ có 9 dòng | sửa thành chín, và nói rõ bốn mục ở lại `SKILL.md` |
+
+Hai xung đột còn lại **chưa sửa, cố ý**:
+
+- `he-thong.md` và `van-hanh.md` viết theo **PostgreSQL** (5432, `pg_restore`, `createdb`). Dự án
+  dùng MySQL/SQLite thì các lệnh đó sai. Đã thêm một câu cảnh báo ở việc 10, nhưng bản đúng cho
+  từng loại database chưa được viết — cần biết dự án thật dùng gì.
+- `he-thong.md` mục 3 khẳng định chỉ 22/80/443 mở. Đó là hành vi đo được trên **một** VPS, không
+  phải hằng số: máy có dịch vụ khác (mail, game server) sẽ mở thêm cổng.
+
+**Đã kiểm:** không còn chuỗi `3082` hay `uniqlo` trong toàn skill; mọi đường dẫn `references/`,
+`scripts/`, `templates/` được nhắc đều trỏ tới tệp có thật; `bash -n` trên
+`scripts/chan-doan-may.sh` exit 0 sau khi sửa chuỗi in ra; `he-thong.md` khai `shortcut: L300` vì
+dài 330 dòng mà làm một việc.
+
+**Chưa kiểm:** chưa dựng lại máy từ `B1…B13` để xác nhận B12 (bản mới) chạy đúng trên Linux thật;
+chưa chạy `evals/`; các con số trong hai tệp viết lại cho người mới vẫn là mặc định của skill, chưa
+phải số đo trên máy của người đọc.
