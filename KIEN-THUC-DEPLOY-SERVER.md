@@ -10,16 +10,24 @@ vì hai bản của cùng một luật là cách chắc chắn nhất để hai 
 
 | Chủ đề | Tệp | Nói gì |
 |:---|:---|:---|
-| Điều kiện "xong", thứ tự bất biến, chọn chế độ theo B0, runbook `B1…B13`, phát hành, quay lui, bàn giao | `SKILL.md` | quy trình đầy đủ, mỗi bước có lệnh và phép kiểm |
+| Điều kiện "xong", thứ tự bất biến, bảng việc↔tệp, chọn chế độ theo B0, danh sách kiểm `B1…B13` | `SKILL.md` | bản đồ của cả skill: đọc ở đây trước, rồi đi theo tệp |
+| Hỏi ba câu, dò khoá, bốn tình huống kết nối, mật khẩu dự phòng, tệp phiên | `references/vao-cua.md` | từ câu trả lời tới phiên SSH đầu tiên |
+| B0 — chẩn đoán máy lạ, chỉ đọc | `references/chan-doan-may.md` | bảy nhóm kiểm, ba kết luận `SACH`/`LA`/`NGHI_BI_CHIEM` |
+| Runbook dựng máy `B1…B13`, máy đã có app | `references/quy-trinh.md` | mỗi bước: ai làm, lệnh, phép kiểm, hỏng thì đọc đâu |
+| Phát hành năm cổng A–E, artifact, symlink, quay lui | `references/phat-hanh.md` | trình tự script làm, và vì sao đổi symlink bằng hai bước |
+| Kiểm sau phát hành, tám phép kiểm tay | `references/kiem-sau-deploy.md` | hai script và ba kết cục |
+| Sự cố: nghi bị xâm nhập | `references/su-co.md` | bảy bước giữ bằng chứng, cắt đường vào, xoay bí mật |
+| 20 lỗi bị can thiệp từ ngoài, dò route | `references/lo-hong.md` | mỗi dòng: kẻ ngoài làm gì, chốt ở đâu, kiểm bằng lệnh gì |
+| Những việc không làm | `references/khong-lam.md` | 25 dòng, xếp theo nhóm, kèm hậu quả |
 | Ba tầng quyền, bốn đường nâng quyền, `NOPASSWD` hẹp, nhóm + `setgid`, máy đã có app | `references/nang-quyen.md` | cơ chế; trả lời "có khoá sao vẫn hỏi mật khẩu" |
 | Mất đường vào, console/noVNC, panel SSH key, cloud-init, sửa tài khoản đang dùng | `references/mat-duong-vao.md` | giữ cửa thứ hai trước khi siết, và bốn cách mở lại |
-| 20 lỗi bị can thiệp từ ngoài, dò route, quy trình sự cố 7 bước | `references/lo-hong-va-su-co.md` | mỗi dòng: kẻ ngoài làm gì, chốt ở đâu, kiểm bằng lệnh gì |
 | Cây thư mục và quyền, hồ sơ cấu hình, migration, theo dõi sau phát hành | `references/cau-hinh.md` | mười ô cấu hình còn lại, và mốc "15 phút yên tĩnh" |
 | Máy này là gì, viết cho người không biết server | `references/he-thong.md` | đường đi của một request, tài khoản, từ điển đời thường |
 | Mười việc người vận hành tự làm | `references/van-hanh.md` | lệnh, kết quả đúng, khi nào phải gọi người |
-| Mẫu bàn giao tám mục, năm phép kiểm bàn giao | `references/ban-giao.md` | thứ còn lại sau khi phiên chat đóng |
+| Bàn giao hai tầng: tám dòng chat, mẫu tám mục, năm phép kiểm | `references/ban-giao.md` | thứ còn lại sau khi phiên chat đóng |
 | Đã kiểm gì, chưa kiểm gì | `references/kiem-chung.md` | đọc trước khi tin bất kỳ con số nào |
-| Quy ước khi sửa script, kiểm cú pháp trên Windows, hai bản skill | `references/quy-uoc.md` | để lần sửa sau không làm hỏng |
+| Quy ước khi sửa script, kiểm cú pháp trên Windows, hai bản skill, cách trỏ đường dẫn | `references/quy-uoc.md` | để lần sửa sau không làm hỏng |
+| Bốn tệp mẫu và đích của chúng trên máy chủ | `references/templates.md` | chép, sửa, kiểm bằng lệnh nào |
 
 ## 2. Trình tự, một dòng mỗi bước
 

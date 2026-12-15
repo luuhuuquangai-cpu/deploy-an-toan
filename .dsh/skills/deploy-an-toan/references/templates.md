@@ -1,7 +1,7 @@
 # templates/
 
 Bốn tệp cấu hình mẫu. Chép ra máy chủ, sửa các chỗ đánh dấu, rồi kiểm bằng lệnh ghi trong
-`SKILL.md`. Cả bốn đều thuộc `root:root`; đặt bằng `sudo install`, không bằng `cat >` (chuyển
+`quy-trinh.md`. Cả bốn đều thuộc `root:root`; đặt bằng `sudo install`, không bằng `cat >` (chuyển
 hướng của shell người thường bị từ chối trước khi `sudo` kịp chạy).
 
 | Tệp | Đích trên máy chủ | Phải sửa trước khi dùng |

@@ -240,7 +240,7 @@ printf 'dấu hiệu bị chiếm: %d, điều cần xác nhận: %d\n' "$SO_NGH
 
 if ((SO_NGHI > 0)); then
   printf 'KET_LUAN=NGHI_BI_CHIEM\n'
-  printf 'Không ghi gì lên máy này. Chuyển mục 9 (xử lý sự cố) trước mọi việc khác.\n'
+  printf 'Không ghi gì lên máy này. Chuyển references/su-co.md (xử lý sự cố) trước mọi việc khác.\n'
   exit 2
 fi
 

@@ -1,8 +1,11 @@
 # Hai mươi lỗi hay bị can thiệp từ ngoài
 
-Mỗi dòng: kẻ ngoài làm được gì, chốt ở tầng nào, và **kiểm bằng lệnh gì**. Cột cuối là phép kiểm
-chạy được, không phải lời khuyên. Đọc bảng này khi dựng máy (mục 4), khi kiểm sau deploy (mục 7),
-và khi truy nguyên một sự cố (mục 9).
+Dùng khi: dựng máy (`quy-trinh.md`), kiểm sau phát hành (`kiem-sau-deploy.md`), hoặc truy nguyên một
+sự cố (`su-co.md`).
+Trả về: mỗi dòng một lỗ hổng, tầng chốt, và **lệnh kiểm chạy được**.
+
+Mỗi dòng: kẻ ngoài làm được gì, chốt ở tầng nào, và kiểm bằng lệnh gì. Cột cuối là phép kiểm, không
+phải lời khuyên.
 
 | # | Lỗi thấy từ ngoài | Kẻ ngoài làm được gì | Chốt ở tầng nào | Kiểm bằng |
 |:--|:---|:---|:---|:---|
@@ -37,22 +40,8 @@ Hai lỗi nữa nằm ở quy trình, không ở cấu hình: cổng quản tr�
 mở công khai, và bản sao lưu nằm trong webroot. Cả hai đều nằm trong danh sách kiểm của
 `scripts/kiem-tra-sau-deploy.sh`.
 
-## Xử lý sự cố: nghi bị xâm nhập
+Ba nhóm đáng nhớ nhất, vì chúng là cửa vào của phần lớn vụ việc:
 
-Mục tiêu 15 phút đầu là giữ bằng chứng và cắt đường vào, không phải dọn dẹp.
-
-1. **Ghi giờ bắt đầu và mọi lệnh mình chạy** vào một tệp, kể cả lệnh chỉ đọc. Sau này đó là
-   timeline.
-2. **Cắt đường vào, không xoá gì:** `ufw allow from <IP quản trị> to any port 22`, `ufw deny 80,443`,
-   hoặc dừng site trong nginx. Không xoá tệp lạ, không kill tiến trình lạ trước khi chụp lại.
-3. **Chụp bằng chứng:** ảnh máy (snapshot của nhà cung cấp), `ps auxf`, `ss -lntup`,
-   `systemctl list-units --failed`, `crontab -l` của mọi user, `/etc/cron.d/*`,
-   `~/.ssh/authorized_keys` của mọi user, `journalctl --since "24 hours ago"`, toàn bộ `/var/log`.
-4. **Xoay mọi bí mật** đã từng nằm trên máy: khoá SSH, khoá API, mật khẩu DB, secret JWT, khoá
-   thanh toán. Đổi ở nơi cấp, không chỉ đổi trên máy.
-5. **Thay máy, không sửa máy.** Dựng máy mới từ ảnh gốc, dựng lại theo mục 4, phát hành bản đã biết
-   là sạch, chuyển DNS. Máy bị xâm nhập ở mức root thì không có cách nào chứng minh đã sạch.
-6. **Tìm đường vào** bằng chính bảng ở trên: đối chiếu từng dòng với log. Ghi lại lỗ hổng nào bị
-   dùng, vá đúng chỗ đó trước khi mở lại dịch vụ.
-7. **Báo người dùng** phạm vi ảnh hưởng thật: dữ liệu gì, của ai, khoảng thời gian nào. Nếu có dữ
-   liệu cá nhân thì đây là nghĩa vụ pháp lý, không phải lựa chọn.
+- thứ nằm trong webroot mà không nên nằm đó: `.git/`, `.env`, `*.bak`, `*.sql`, `*.zip` (dòng 1)
+- thứ chạy được mà không nên chạy được: tệp người dùng upload, mã app chạy bằng root (dòng 2, 11, 12)
+- thứ nghe ra ngoài mà không nên nghe ra ngoài: DB, Redis, cổng nội bộ, cổng quản trị (dòng 9, 10)

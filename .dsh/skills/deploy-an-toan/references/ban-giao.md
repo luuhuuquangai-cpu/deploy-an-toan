@@ -1,4 +1,7 @@
-# Mẫu bàn giao
+# Bàn giao: hai tầng, một tệp
+
+Dùng khi: `kiem-sau-deploy.md` không còn dòng `HỎNG`, tức là trước khi báo xong với người dùng.
+Trả về: một lần deploy được coi là xong — tám dòng trong chat, cộng `/srv/app/BAN-GIAO.md` ở hai chỗ.
 
 Bàn giao là một tệp, không phải một đoạn chat. Tám mục dưới đây là mẫu; điền xong thì ghi ra **hai
 chỗ**, cùng nội dung:
@@ -10,6 +13,27 @@ chỗ**, cùng nội dung:
 
 Hai chỗ vì hai tình huống khác nhau: vào được máy chủ thì đọc bản trên máy; máy chủ chết hoặc
 không vào được thì vẫn còn bản trong repo để biết máy đó đã có gì.
+
+## Tầng chat — tám dòng, đúng tám
+
+Để người dùng quét nhanh ngay trong phiên. Đây **chỉ** là bản đọc nhanh; tầng tệp mới là tầng tính
+là đã xong.
+
+```
+VPS:                 deploy@198.51.100.10:22
+Dự án đã đẩy:        /path/to/du-an → /srv/app
+Tên miền:            vidu.example
+Bản đang chạy:       2026-12-13T04-15-02-137Z (sha256 <8 ký tự đầu>)
+Cổng mở:             22 (chỉ IP quản trị), 80, 443
+Bí mật:              /etc/app/app.env, 640 root:app
+Đường lui:           sudo /srv/app/bin/phat-hanh.sh --quay-lui
+Kiểm bảo mật:        scripts/kiem-tra-sau-deploy.sh — 0 HỎNG, <n> CẢNH BÁO
+```
+
+Cảnh báo còn lại phải nêu kèm lý do, không giấu trong log.
+
+Dòng "Dự án đã đẩy" không chỉ là thông tin: nó là thứ duy nhất chứng minh đúng thư mục nào đã lên
+máy nào, và là chỗ để lần ra khi hai dự án cùng tên nằm trên một VPS.
 
 ## Luật viết
 
@@ -24,6 +48,17 @@ không vào được thì vẫn còn bản trong repo để biết máy đó đ�
    `/opt/app` — chép từ máy, không chép từ mẫu.
 5. **Tệp phải tự đứng được.** Không viết "xem tin nhắn trước", "như đã nói ở trên". Người đọc tệp
    này có thể chưa từng thấy cuộc trao đổi nào.
+
+## Ba mục hay bị viết cho có
+
+- **Mục 2 — đã đặt gì lên máy.** Mỗi dòng một đường dẫn kèm chủ:quyền, để làm gì, kiểm bằng gì, và
+  **gỡ bằng gì**. Thiếu cột gỡ thì người nhận không dám dọn, và hệ thống thành thứ không ai dám
+  đụng.
+- **Mục 5 — tám phép kiểm người dùng tự chạy.** Phép kiểm 8 là đăng nhập, tải một file lên, rồi
+  thấy file đó trên đĩa. Đây là phép duy nhất chứng minh hệ thống dùng được thật, không chỉ "trả
+  200".
+- **Mục 6 — sao lưu, kèm ngày thử phục hồi gần nhất.** Chưa thử phục hồi thì ghi đúng là chưa thử.
+  Đây là mục hay bị ghi "có" nhất mà thực tế chưa ai làm.
 
 ## Mẫu
 

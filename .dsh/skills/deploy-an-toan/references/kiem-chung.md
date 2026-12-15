@@ -1,11 +1,17 @@
 # Phạm vi đã kiểm của skill
 
-### 11.1 Đã kiểm những gì, và chưa kiểm những gì
+Dùng khi: trước khi tin một con số, một script, hay một tệp văn xuôi trong skill này.
+Trả về: chỗ nào đã chạy thật, chỗ nào mới rà bằng mắt.
+
+Đọc tệp này trước khi tin bất kỳ kết quả nào. "Đã kiểm" ở đây nghĩa là đã chạy và đã thấy kết quả,
+không phải "đọc qua thấy hợp lý".
+
+## 1. Đã kiểm những gì, và chưa kiểm những gì
 
 Ba script đã chạy trong container Ubuntu 24.04: cú pháp `bash -n`, phát hành thật, quay lui thật,
 từ chối artifact có `.env` và có khoá riêng, dọn bản cũ, hai lần phát hành sát nhau, restart hỏng,
 nhật ký. Hai template đã kiểm bằng chương trình thật: `nginx -t` và chạy nginx thật (301, 403 cho
-`/.git/HEAD` `/.env` `/.bak`, 405 cho TRACE, đủ header), `sshd -t`, `systemd-analyze verify`.
+`/.git/HEAD` `/.env` `.bak`, 405 cho TRACE, đủ header), `sshd -t`, `systemd-analyze verify`.
 Hai script kiểm đã thử cả hai chiều: bắt đúng 9 lỗi trên máy cấu hình sai, và báo ĐẠT trên máy
 dựng bằng template này. `kiem-tra-dau-vao.sh` đã thử 22 trường hợp: chặn `root@<ip>` còn nguyên
 chỗ mẫu, chặn đường dẫn không có thật, chặn cổng 99999, và tách đúng `USER`/`HOST`/`CONG` cho cả
@@ -18,17 +24,17 @@ khác nhau giữa các bản Ubuntu, nên đừng tin phép kiểm của script 
 `ssl_stapling` cố ý không bật: Let's Encrypt đã bỏ OCSP nên chứng chỉ không còn responder URL,
 bật lên chỉ sinh cảnh báo `ssl_stapling ignored` mỗi lần `nginx -t`.
 
-### 11.2 Tài liệu viết cho người vận hành
+## 2. Tài liệu viết cho người vận hành
 
-Ba tệp `references/he-thong.md`, `references/van-hanh.md`, `references/ban-giao.md` và
+Bốn tệp `references/he-thong.md`, `references/van-hanh.md`, `references/ban-giao.md` và
 `templates/nginx-giai-doan-1.conf` được thêm vào ngày 2026-12-14.
 
 **Chưa chạy thử được gì trong bốn tệp này.** Ba tệp đầu là văn xuôi: không có lệnh nào để chạy,
-và tính đúng của chúng phụ thuộc vào việc chúng khớp với runbook ở `SKILL.md` mục 4 — khớp về
-mã bước, về đường dẫn, về con số. Đã đối chiếu bằng mắt, chưa có bài kiểm tự động.
+và tính đúng của chúng phụ thuộc vào việc chúng khớp với runbook ở `quy-trinh.md` — khớp về mã
+bước, về đường dẫn, về con số. Đã đối chiếu bằng mắt, chưa có bài kiểm tự động.
 
 `templates/nginx-giai-doan-1.conf` **chưa chạy `nginx -t` lần nào**, và chưa dựng thử trên máy
-thật. Nó là bản viết lại của khối nginx từng nằm inline trong `SKILL.md` B10, có hai chỗ
+thật. Nó là bản viết lại của khối nginx từng nằm inline trong bước B10 của runbook, có hai chỗ
 khác: `location /` trả `503` thay cho `301` (để khách không nhận HTTPS khi chưa có chứng chỉ),
 và thêm `try_files $uri =404` trong khối ACME. Chạy `nginx -t` trước khi dùng là bắt buộc, và
 đó cũng là việc đầu tiên đáng làm nếu muốn kiểm lại tệp này.
@@ -37,11 +43,11 @@ Hai eval `d5` và `d6` thêm ngày 2026-12-13. Hai eval `d7` và `d8` thêm ngà
 qua vòng đánh giá nào. `evals.json` đang ở trạng thái `needs_review` với `needs_review_count: 4`
 cho đúng thực tế đó.
 
-### 11.3 `scripts/chan-doan-may.sh`
+## 3. `scripts/chan-doan-may.sh`
 
-Thêm ngày 2026-12-14 cho cổng B0 (mục 2.6). **Chưa chạy `bash -n` và chưa chạy lần nào trên máy
-thật.** Máy dùng để viết skill này là Windows, và sandbox của phiên chặn cả `bash` (Git Bash) lẫn
-`wsl` — Git Bash chết với `couldn't create signal pipe, Win32 error 5`, WSL trả
+Thêm ngày 2026-12-14 cho cổng B0 (`chan-doan-may.md`). **Chưa chạy `bash -n` và chưa chạy lần nào
+trên máy thật.** Máy dùng để viết skill này là Windows, và sandbox của phiên chặn cả `bash` (Git
+Bash) lẫn `wsl` — Git Bash chết với `couldn't create signal pipe, Win32 error 5`, WSL trả
 `Wsl/E_ACCESSDENIED`. Vì vậy cú pháp được rà bằng mắt, không bằng trình phân tích.
 
 Điều đó có nghĩa cụ thể: nếu script có lỗi cú pháp, nó sẽ hỏng ngay dòng đầu tiên khi chạy thật, và
@@ -59,7 +65,7 @@ Những gì script dựa vào mà chưa kiểm: `ss -lntH`, `systemctl --failed 
 `/var/spool/cron/crontabs`. Chúng khác nhau giữa Debian/Ubuntu và RHEL, và bản này viết theo
 Debian/Ubuntu.
 
-### 11.4 Đợt sửa 2026-12-15 — kiến thức từ một VPS thật
+## 4. Đợt sửa 2026-12-15 — kiến thức từ một VPS thật
 
 Đợt này thêm hai tệp tham chiếu (`references/nang-quyen.md`, `references/mat-duong-vao.md`), hai
 dòng vào bảng lỗi (19, 20), và ba phép kiểm vào `scripts/kiem-tra-may-chu.sh`. Nguồn: các phiên
@@ -95,4 +101,28 @@ deploy thật trên một VPS Ubuntu 24.04, nơi ba chuyện dưới đây đã 
 Ubuntu 24.04. `sudo -l` in cùng nội dung nhưng khác thứ tự giữa các bản sudo; `sshd -T` đổi danh
 sách khoá giữa các bản OpenSSH. Đọc kết quả, đừng so chuỗi nguyên văn.
 
+## 5. Chia lại tệp, 2026-12-15
 
+`SKILL.md` từ 830 dòng xuống còn một bản đồ: định nghĩa "xong", thẻ ba câu, bảng việc↔tệp, thứ tự
+chạy, bảng chọn chế độ, danh sách kiểm `B1…B13`, ba luật không đổi, từ điển nội bộ, và ba ví dụ.
+Mười ba mục cũ được tách thành tệp riêng, mỗi tệp một việc:
+
+| Trước | Sau |
+|:---|:---|
+| mục 2 (cổng `HOI`, dò khoá, bốn tình huống, mật khẩu) | `references/vao-cua.md` |
+| mục 2.6 (B0) | `references/chan-doan-may.md` |
+| mục 4, 5 (runbook, máy đã có app) | `references/quy-trinh.md` |
+| mục 6, 8 (phát hành, quay lui) | `references/phat-hanh.md` |
+| mục 7 (kiểm sau deploy) | `references/kiem-sau-deploy.md` |
+| mục 9 (tệp cũ `lo-hong-va-su-co.md`, phần sự cố) | `references/su-co.md` |
+| mục 3 (tệp cũ `lo-hong-va-su-co.md`, bảng 20 dòng) | `references/lo-hong.md` |
+| mục 10 (những việc không làm) | `references/khong-lam.md` |
+| mục 12 (bàn giao) | `references/ban-giao.md` |
+
+**Đã kiểm:** không có nội dung nào bị bỏ — mỗi mục cũ có đúng một tệp đích trong bảng trên; mọi
+đường dẫn tệp được nhắc trong `SKILL.md` và trong `references/` đều trỏ tới tệp có thật (kiểm bằng
+`grep` và `ls`); `scripts/chan-doan-may.sh` in đúng tên tệp mới thay cho số mục cũ.
+
+**Chưa kiểm:** chưa chạy lại vòng eval nào với `SKILL.md` mới. Bốn eval đang `needs_review` vẫn
+`needs_review` — việc chia tệp không làm chúng đúng hơn. Đường trỏ giữa các tệp chưa có bài kiểm
+tự động, chỉ rà bằng mắt và bằng `grep`.

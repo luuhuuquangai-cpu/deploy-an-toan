@@ -1,7 +1,10 @@
 # Hồ sơ cấu hình
 
 Bốn mục: mười ô cấu hình còn lại của hồ sơ, cây thư mục và quyền, migration database, và cách
-theo dõi sau khi phát hành. Mã bước `B1…B13` là mã trong runbook ở `SKILL.md` mục 4.
+theo dõi sau khi phát hành. Mã bước `B1…B13` là mã trong runbook ở `quy-trinh.md`.
+
+Dùng khi: đang chọn cổng nội bộ, đặt quyền thư mục, hoặc chạy migration — sau `vao-cua.md`.
+Trả về: những con số và quyền cụ thể cho máy này, không phải chỗ để đoán.
 
 ## 1. Mười ô còn lại của hồ sơ — hỏi đúng lúc cần, không hỏi trước
 
