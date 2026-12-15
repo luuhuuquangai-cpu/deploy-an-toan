@@ -1,4 +1,4 @@
-# Mười tám lỗi hay bị can thiệp từ ngoài
+# Hai mươi lỗi hay bị can thiệp từ ngoài
 
 Mỗi dòng: kẻ ngoài làm được gì, chốt ở tầng nào, và **kiểm bằng lệnh gì**. Cột cuối là phép kiểm
 chạy được, không phải lời khuyên. Đọc bảng này khi dựng máy (mục 4), khi kiểm sau deploy (mục 7),
@@ -24,6 +24,14 @@ và khi truy nguyên một sự cố (mục 9).
 | 16 | JWT secret mặc định, nhận `alg:none` | giả token quản trị | secret ≥ 32 byte ngẫu nhiên, ghim thuật toán | token `alg:none` phải bị từ chối |
 | 17 | phụ thuộc lỗi thời | RCE đã có PoC công khai | audit ở CI, lockfile, nâng bản vá theo lô | `npm audit --omit=dev --audit-level=high`, `pip-audit`, `composer audit` |
 | 18 | bản phát hành chứa `.env`/khoá | lộ qua artifact, tar, log build | build tách cấu hình, quét trước khi đóng gói | `grep -rE 'BEGIN [A-Z ]*PRIVATE KEY'` trong artifact phải rỗng |
+| 19 | cổng quản trị kiểm **có token** chứ không kiểm **đúng vai trò** | tài khoản thường vào được toàn bộ khu quản trị, không cần đánh cắp gì | middleware kiểm vai trò ở mọi route dưới `/admin`, mặc định từ chối | đăng nhập tài khoản thường, gọi `/admin/<bất kỳ>` phải 403, không phải 200 |
+| 20 | token phiên nằm trong `localStorage` | một lỗ XSS ở bất kỳ đâu đọc được token, không có `HttpOnly` che | token trong cookie `HttpOnly` + `SameSite`, refresh token quay vòng | DevTools → Application → Local Storage không được có token phiên |
+
+**Dò route bằng chênh lệch mã trả về.** Express trả 404 cho route không tồn tại và 401 cho route có
+nhưng thiếu token, nên từ ngoài liệt kê được cả cây route mà không cần đăng nhập. Dùng đúng kỹ thuật
+đó để tự kiểm mình: nếu `/admin/<tên bừa>` trả 401 thì tồn tại một middleware chặn cả cụm; còn
+`/adminxx` trả 404 nghĩa là ranh giới route rõ ràng. Điều này không phải lỗ hổng, nhưng nó nói rằng
+kẻ ngoài biết máy có bao nhiêu route quản trị — và dòng 19 là câu hỏi phải trả lời ngay sau đó.
 
 Hai lỗi nữa nằm ở quy trình, không ở cấu hình: cổng quản trị (`/admin`, `/actuator`, `/phpinfo.php`)
 mở công khai, và bản sao lưu nằm trong webroot. Cả hai đều nằm trong danh sách kiểm của

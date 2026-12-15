@@ -326,9 +326,9 @@ chiếm ở mức root thì không sửa được cho sạch — dựng máy m�
 Ghi kết luận vào tệp phiên (`bang_chung=B0:SACH ...`) cùng vài con số đã đọc, để lần sau không phải
 chạy lại và để biết máy đã đổi gì giữa hai phiên.
 
-## 3. Mười tám lỗi hay bị can thiệp từ ngoài
+## 3. Hai mươi lỗi hay bị can thiệp từ ngoài
 
-Bảng đầy đủ 18 dòng nằm ở `references/lo-hong-va-su-co.md`: mỗi dòng nói kẻ ngoài làm được gì,
+Bảng đầy đủ 20 dòng nằm ở `references/lo-hong-va-su-co.md`: mỗi dòng nói kẻ ngoài làm được gì,
 chốt ở tầng nào, và kiểm bằng lệnh gì. Đọc bảng đó khi dựng máy (mục 4), khi kiểm sau deploy
 (mục 7), và khi truy nguyên sự cố.
 
@@ -354,6 +354,9 @@ nên không đổi số.
 `ssh -t` để có TTY, hoặc xin một luật `NOPASSWD` hẹp đúng lệnh cần. Không lặp lại lệnh treo để
 "thử lại" — mỗi lần treo là một lần chờ vô ích và không có thông tin mới.
 
+Trước khi chọn cách nâng quyền nào, đọc `references/nang-quyen.md`: ba tầng quyền (khoá SSH ≠ `sudo`
+≠ quyền file), bốn đường từ hẹp tới rộng, và vì sao `NOPASSWD` cho `cat *` tương đương quyền root.
+
 **B1 — Tạo user vận hành, cấm root đăng nhập.** `root`
 
 ```
@@ -365,20 +368,39 @@ Kiểm: `id deploy` có nhóm `sudo`.
 Hỏng: `adduser` báo user đã tồn tại nghĩa là phiên trước đã làm bước này. Đọc `buoc_da_xong`
 trong tệp phiên trước khi làm lại.
 
+`--disabled-password` là lựa chọn **có hậu quả**: tài khoản không có mật khẩu trong `/etc/shadow`,
+nên `sudo` hỏi mật khẩu và mọi mật khẩu đều sai — kể cả mật khẩu root. Phải chọn một trong hai, và
+nói ra với người dùng ngay ở bước này: hoặc đặt mật khẩu cho tài khoản (`passwd deploy`), hoặc đi
+đường không cần `sudo` (nhóm ghi, hoặc `NOPASSWD` hẹp). Bốn đường và giá của từng đường:
+`references/nang-quyen.md`.
+
 **B2 — Khoá SSH bằng khoá, tắt mật khẩu.** `bạn` + `root`
 
-Từ máy của bạn: `ssh-copy-id deploy@IP`, đăng nhập thử bằng khoá. Trên server tạo
-`/etc/ssh/sshd_config.d/00-hardening.conf` (mẫu: `templates/ssh-hardening.conf`).
+Bước này là bước duy nhất trong skill có thể **khoá mọi người ra ngoài máy**. Thứ tự không đổi được:
+
+1. `ssh-copy-id` khoá công khai cho user sẽ dùng, từ máy của bạn.
+2. Kiểm bằng đúng khoá đó, đúng user đó:
+   `ssh -o BatchMode=yes -o IdentitiesOnly=yes -i ~/.ssh/<khoá> deploy@IP 'id'` phải ra `uid=`.
+   **Chưa ra `uid=` thì dừng, chưa được làm bước 3.**
+3. Mở một phiên SSH thứ hai, để nguyên.
+4. Đặt `/etc/ssh/sshd_config.d/00-hardening.conf` (mẫu: `templates/ssh-hardening.conf`), rồi:
 
 ```
 sshd -t && systemctl reload ssh
-sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication)'
+sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication|allowusers)'
 ```
 
-Kiểm: ba dòng ra `no`, `no`, `no`. **Mở một phiên SSH thứ hai** trước khi đóng phiên đang mở;
-cấu hình sai thì phiên cũ là đường vào duy nhất còn lại.
+5. Mở phiên **thứ ba** bằng khoá sau khi reload. Ra được `uid=` thì mới đóng phiên cũ.
+
+Kiểm: ba dòng đầu ra `no`, `no`, `no`, và `allowusers` có tên user của bạn.
+
 Hỏng: `sshd -t` báo lỗi là cấu hình chưa được nạp, nên phiên hiện tại vẫn an toàn — sửa file rồi
 chạy lại, đừng reload bằng `systemctl restart` khi `-t` còn đỏ.
+
+Hỏng nặng hơn, và đã xảy ra thật: tắt `PasswordAuthentication` khi khoá **chưa** nằm trong
+`authorized_keys`. Dấu hiệu là `Permission denied (publickey)` cho mọi user, và
+`BadAuthenticationType: allowed types: ['publickey']` khi thử bằng mật khẩu. Lúc đó không còn đường
+vào qua SSH — đọc `references/mat-duong-vao.md` trước khi làm bất cứ gì khác.
 
 **B3 — Đóng tường lửa, mặc định chặn vào.** `root`
 
@@ -549,6 +571,12 @@ xong, kể cả khi mười ba bước trên đã đạt hết.
 Cây thư mục, chủ và quyền: `references/cau-hinh.md`. Nguyên tắc: mã do root sở hữu, app chỉ
 đọc; thư mục app ghi được nằm ngoài `current`.
 
+**Máy đã có app thì không dựng lại `/srv/app`.** VPS mua sẵn, hoặc máy đang chạy site thật, thường
+có `/opt/<dự án>` với chủ là user dịch vụ và unit `User=<user-dịch-vụ>`. Khi gặp cấu trúc đó: không
+đổi chủ cây web (app phải là chủ để app ghi được), không di chuyển sang `/srv/app` giữa chừng (đường
+lui và bàn giao đang trỏ vào đường dẫn cũ), và cấp quyền ghi bằng **nhóm + `setgid`** thay vì cấp
+root. Công thức bốn dòng và cách kiểm: `references/nang-quyen.md` mục 9.
+
 ## 6. Phát hành
 
 ### 6.0 Năm cổng, chạy theo thứ tự, cổng nào trượt thì dừng
@@ -612,6 +640,11 @@ Script không kiểm được những thứ sau, phải làm tay:
 4. Gửi một URL do người dùng nhập vào tính năng tải nội dung từ xa, phải bị chặn ở dải nội bộ.
 5. Gọi một endpoint với token `alg:none` hoặc token hết hạn.
 6. Đọc log 5xx: không có stack trace, không có chuỗi kết nối, không có token.
+7. Xem token phiên được lưu ở đâu: mở DevTools → Application → Local Storage và Cookies. Token nằm
+   trong `localStorage` nghĩa là mọi lỗ XSS đọc được nó, không có `HttpOnly` che.
+8. Kiểm cổng quản trị kiểm **vai trò** hay chỉ kiểm **có token**: đăng nhập một tài khoản thường
+   rồi gọi một endpoint `/admin`. Trả 200 là cổng chỉ kiểm token, và không cần đánh cắp gì để vào.
+   Dò route bằng chênh lệch 401 (có route, thiếu token) và 404 (không có route).
 
 Kiểm máy chủ từ bên trong bằng `scripts/kiem-tra-may-chu.sh`: SSH, tường lửa, cổng đang nghe, user
 của tiến trình, quyền file bí mật, sandbox của unit, cập nhật tự động, hẹn giờ gia hạn chứng chỉ.
@@ -678,6 +711,9 @@ biết là sạch, chuyển DNS.
 | tạo khoá SSH hộ người dùng | khoá tạo trên máy agent là khoá họ không giữ, lần sau lại không vào được máy của chính họ |
 | dựng tầng phân quyền cho dự án một người | nhóm theo vai trò, ACL, policy SELinux tự viết: mất thời gian, và thứ duy nhất chúng cô lập là chính bạn |
 | tách tài khoản giữa hai app dùng chung một database | chúng đã tin nhau qua database; tách ra không mua thêm gì mà mỗi lần thêm app lại phải nhớ thêm một user |
+| tắt `PasswordAuthentication` trước khi khoá đã kiểm được bằng chính user đó | máy khoá mọi user ra ngoài, và đường mở lại chỉ còn console của nhà cung cấp |
+| cấp `NOPASSWD` cho lệnh nhận tham số đường dẫn (`cat *`, `less *`, `tar *`, `find *`) | `sudo cat /etc/shadow` chạy được, nên tài khoản đó đọc được mọi tệp của root |
+| đổi chủ cây web của site đang chạy sang `root` để "cho an toàn" | app mất quyền ghi vào chính thư mục của nó, và sự cố hiện ra lúc restart, không phải lúc sửa |
 
 ## 11. Tệp kèm
 
@@ -686,7 +722,9 @@ biết là sạch, chuyển DNS.
 | `references/he-thong.md` | mục 1 của bàn giao; khi người dùng hỏi "cái này là gì": sơ đồ đường đi của request, cổng, user, và bảng từ điển đời thường |
 | `references/van-hanh.md` | mục 3 của bàn giao; khi người dùng hỏi họ tự làm được gì: mười việc kèm lệnh, kết quả đúng, và khi nào phải gọi người |
 | `references/ban-giao.md` | ở mục 12, trước khi báo xong: mẫu tám mục, luật viết, năm phép kiểm bàn giao |
-| `references/lo-hong-va-su-co.md` | bảng 18 lỗi và trình tự xử lý sự cố (mục 3, 7, 9) |
+| `references/lo-hong-va-su-co.md` | bảng 20 lỗi và trình tự xử lý sự cố (mục 3, 7, 9) |
+| `references/nang-quyen.md` | trước khi chọn cách cấp quyền ở B1, B2, B9 và mục 5: ba tầng quyền, bốn đường nâng quyền, `NOPASSWD` hẹp, nhóm + `setgid`, máy đã có app |
+| `references/mat-duong-vao.md` | trước khi sửa `sshd` ở B2, và khi đã mất đường vào: console/noVNC, panel SSH key, cloud-init, sửa tài khoản đang dùng |
 | `references/cau-hinh.md` | hồ sơ cấu hình, cây thư mục, migration, theo dõi sau phát hành |
 | `templates/nginx-giai-doan-1.conf` | giai đoạn 1 ở B10: chỉ cổng 80, có chỗ cho ACME, chưa có TLS |
 | `templates/nginx-site.conf` | giai đoạn 2 ở B11, sau khi đã có chứng chỉ; sửa ba chỗ: `server_name`, đường dẫn chứng chỉ, cổng nội bộ |

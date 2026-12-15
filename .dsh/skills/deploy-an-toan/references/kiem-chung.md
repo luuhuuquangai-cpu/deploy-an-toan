@@ -59,3 +59,40 @@ Những gì script dựa vào mà chưa kiểm: `ss -lntH`, `systemctl --failed 
 `/var/spool/cron/crontabs`. Chúng khác nhau giữa Debian/Ubuntu và RHEL, và bản này viết theo
 Debian/Ubuntu.
 
+### 11.4 Đợt sửa 2026-12-15 — kiến thức từ một VPS thật
+
+Đợt này thêm hai tệp tham chiếu (`references/nang-quyen.md`, `references/mat-duong-vao.md`), hai
+dòng vào bảng lỗi (19, 20), và ba phép kiểm vào `scripts/kiem-tra-may-chu.sh`. Nguồn: các phiên
+deploy thật trên một VPS Ubuntu 24.04, nơi ba chuyện dưới đây đã xảy ra và đã được đo.
+
+**Đã kiểm bằng máy:**
+
+- `bash -n` trên cả năm script trong `scripts/` — qua hết, exit 0.
+- `bash evals/kiem-thu-nopasswd.sh` — 11/11 đạt. Tệp này kiểm hai biểu thức mới của
+  `kiem-tra-may-chu.sh` theo cả hai chiều: bắt được `NOPASSWD: ALL`, bắt được lệnh nhận tham số
+  đường dẫn (`cat *`, `tar xzf *`, `find … -name *`, `systemctl cat`), và **không** báo nhầm trên
+  luật hẹp (`/usr/local/sbin/du-an-deploy`, `systemctl restart`, `journalctl -u`). Nó cũng kiểm
+  phép so giá trị chỉ thị `sshd` (hai giá trị khác nhau → báo; một giá trị lặp lại → không báo).
+
+**Chưa kiểm:**
+
+- Ba phép kiểm mới trong `kiem-tra-may-chu.sh` chưa chạy trên máy Linux thật. Chúng dựa vào `ss`,
+  `systemctl`, `find -perm`, và hình dạng `/etc/sudoers.d/` — cùng loại phụ thuộc bản phân phối như
+  các phép kiểm cũ. Việc đầu tiên khi có máy thật: chạy script trên một máy **sạch** (phải ra toàn
+  ĐẠT) rồi trên một máy cố tình đặt `NOPASSWD: /bin/cat *` và một thư mục 777 (phải ra HỎNG).
+- Hai tệp tham chiếu mới là văn xuôi. Phần **đã chạy thật** trên VPS gồm: `sudo -n`/`sudo -l -U` ra
+  `(ALL:ALL) ALL` kèm danh sách `NOPASSWD`; tài khoản tạo bằng `adduser --disabled-password` không
+  qua được `sudo`; `su - root` bằng mật khẩu root; `PasswordAuthentication no` cho ra
+  `allowed types: ['publickey']`; bốn lệnh nhóm + `setgid` cấp được quyền ghi trên ba cây
+  `/opt/<dự án>`; `usermod -l` từ chối khi tài khoản đang có tiến trình. Phần đánh dấu **chưa chạy
+  thật** trong `nang-quyen.md` (mục 5, `NOPASSWD` cho một script cố định) chưa được dùng trên máy
+  thật — đọc kỹ trước khi tin.
+- Chưa thêm eval cho hai khối kiến thức mới; `evals/evals.json` giữ nguyên. Câu hỏi "mất đường vào
+  thì mở lại bằng gì" và "vì sao có khoá vẫn bị hỏi mật khẩu" là hai ca đáng có eval, và chúng sẽ
+  cần một ca âm (câu trả lời sai kiểu "cấp root cho nhanh") để giữ cho câu trả lời không trôi.
+
+**Rủi ro khi tin vào đợt này:** mọi con số trong hai tệp mới là hành vi đã quan sát trên **một** bản
+Ubuntu 24.04. `sudo -l` in cùng nội dung nhưng khác thứ tự giữa các bản sudo; `sshd -T` đổi danh
+sách khoá giữa các bản OpenSSH. Đọc kết quả, đừng so chuỗi nguyên văn.
+
+

@@ -123,11 +123,56 @@ kiem_quyen_file() {
   fi
 
   if [[ -d "$APP_DIR" ]]; then
-    local mo
+    local mo mo_thu_muc
     mo="$(find "$APP_DIR" -xdev -type f -perm -0002 -print 2>/dev/null | head -5)"
     [[ -z "$mo" ]] &&
       dat "không có file ghi được bởi mọi user trong $APP_DIR" ||
       hong "file ai cũng ghi được: $(echo "$mo" | tr '\n' ' ')"
+
+    # Thư mục 777 hay bị bỏ sót vì mắt chỉ nhìn file, mà nó mới là chỗ nguy hiểm:
+    # ai ghi được vào thư mục phục vụ thì thay được cả nội dung site.
+    mo_thu_muc="$(find "$APP_DIR" -xdev -type d -perm -0002 -print 2>/dev/null | head -5)"
+    [[ -z "$mo_thu_muc" ]] &&
+      dat "không có thư mục ai cũng ghi được trong $APP_DIR" ||
+      hong "thư mục ai cũng ghi được: $(echo "$mo_thu_muc" | tr '\n' ' ') — hạ về 775 rồi đặt setgid"
+  fi
+}
+
+kiem_sshd_xung_dot() {
+  # sshd lấy giá trị ĐẦU TIÊN gặp được, mà sshd_config.d/*.conf được Include ở đầu tệp chính.
+  # Vì vậy hai dòng mâu thuẫn ở hai tệp không làm sshd -t đỏ: nó lặng lẽ chọn một bên.
+  local khoa dong dem
+  for khoa in PermitRootLogin PasswordAuthentication; do
+    dong="$(grep -rhsE "^[[:space:]]*${khoa}[[:space:]]+" \
+      /etc/ssh/sshd_config /etc/ssh/sshd_config.d/ 2>/dev/null)"
+    if [[ -z "$dong" ]]; then
+      canh "$khoa không được đặt ở đâu cả — đang dùng mặc định của sshd"
+      continue
+    fi
+    dem="$(awk '{ print tolower($2) }' <<<"$dong" | sort -u | wc -l)"
+    [[ "$dem" -eq 1 ]] && continue
+    hong "$khoa có hơn một giá trị trong cấu hình ($(awk '{ print $2 }' <<<"$dong" | sort -u | tr '\n' ' ')) — dọn còn một dòng"
+  done
+}
+
+kiem_nopasswd() {
+  local luat dong
+  luat="$(grep -rhE '^[^#]*NOPASSWD' /etc/sudoers /etc/sudoers.d/ 2>/dev/null)"
+  if [[ -z "$luat" ]]; then
+    dat "không có luật NOPASSWD nào trên máy"
+    return 0
+  fi
+
+  grep -qE 'NOPASSWD:[[:space:]]*ALL[[:space:]]*$' <<<"$luat" &&
+    canh "có luật NOPASSWD: ALL — tài khoản đó mạnh ngang root, phải ghi vào bàn giao"
+
+  # Lệnh nhận tham số đường dẫn thì NOPASSWD không còn là "một lệnh": `sudo cat /etc/shadow` khớp
+  # `cat *` và chạy bằng root.
+  dong="$(grep -nE 'NOPASSWD[^#]*(^|[^a-z])(cat|less|more|head|tail|awk|sed|grep|find|tar|cp|mv|install|chmod|chown|env|vi|vim|nano)([[:space:]]|\*|$)' <<<"$luat" | head -5)"
+  if [[ -z "$dong" ]]; then
+    dat "không có NOPASSWD cho lệnh đọc/ghi tệp tuỳ ý"
+  else
+    hong "NOPASSWD cho lệnh nhận tham số đường dẫn (đọc được /etc/shadow): $(echo "$dong" | tr '\n' ' ')"
   fi
 }
 
@@ -158,10 +203,12 @@ kiem_thoi_gian() {
 
 printf 'Kiểm máy chủ: service=%s user=%s dir=%s env=%s\n\n' "$SERVICE" "$APP_USER" "$APP_DIR" "$ENV_FILE"
 kiem_ssh
+kiem_sshd_xung_dot
 kiem_tuong_lua
 kiem_cong_nghe
 kiem_tien_trinh
 kiem_quyen_file
+kiem_nopasswd
 kiem_cap_nhat
 kiem_thoi_gian
 
