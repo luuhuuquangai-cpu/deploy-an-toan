@@ -176,8 +176,8 @@ không bằng tên tài khoản suông:
   không tách khi chúng vốn dùng chung một database;
 - "app chạy bằng user nào?" — bằng `app`, không bao giờ bằng `root`, và nói kèm hậu quả: một lỗi
   trong app thành sự cố nhỏ thay vì mất máy;
-- "có cần làm thêm X cho an toàn không?" — trả lời theo thứ tự ưu tiên ở mục 2.6 của tệp đó, và nói
-  thẳng cái nào không đáng làm ở quy mô một người.
+- "có cần làm thêm X cho an toàn không?" — trả lời theo thứ tự ưu tiên ở mục 2.6 của
+  `he-thong.md`, và nói thẳng cái nào không đáng làm ở quy mô một người.
 
 Không tự thêm tầng phân quyền mà người dùng không hỏi. Một dự án của một người cần đúng `root`,
 `deploy`, `app`, và hai nhóm có sẵn.

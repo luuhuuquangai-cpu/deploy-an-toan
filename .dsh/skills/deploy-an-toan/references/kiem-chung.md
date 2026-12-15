@@ -108,7 +108,7 @@ chạy, bảng chọn chế độ, danh sách kiểm `B1…B13`, ba luật khôn
 Chín mục cũ được tách thành tệp riêng, mỗi tệp một việc; bốn mục còn lại ở nguyên trong `SKILL.md`
 vì chúng là thứ phải đọc trước khi tra bất cứ tệp nào:
 
-| Trước | Sau |
+| Mục trong `SKILL.md` cũ | Tệp bây giờ |
 |:---|:---|
 | mục 2 (cổng `HOI`, dò khoá, bốn tình huống, mật khẩu) | `references/vao-cua.md` |
 | mục 2.6 (B0) | `references/chan-doan-may.md` |
@@ -144,13 +144,32 @@ chiếu tài liệu với tài liệu. Mười xung đột tìm được, tám c
 | 7 | `lo-hong.md` tự nhận "hai mươi lỗi" rồi nhắc thêm hai lỗi quy trình, không đánh số | hai lỗi đó thành dòng 21 và 22 |
 | 8 | `kiem-chung.md` (chính tệp này) nói "mười ba mục cũ được tách" nhưng bảng chỉ có 9 dòng | sửa thành chín, và nói rõ bốn mục ở lại `SKILL.md` |
 
-Hai xung đột còn lại **chưa sửa, cố ý**:
+Hai xung đột dưới đây **đã sửa ở đợt 3** (mục 7), sau khi đợt 2 để lại có chủ ý:
 
-- `he-thong.md` và `van-hanh.md` viết theo **PostgreSQL** (5432, `pg_restore`, `createdb`). Dự án
-  dùng MySQL/SQLite thì các lệnh đó sai. Đã thêm một câu cảnh báo ở việc 10, nhưng bản đúng cho
-  từng loại database chưa được viết — cần biết dự án thật dùng gì.
+- `he-thong.md` và `van-hanh.md` viết theo **PostgreSQL** (5432, `pg_restore`, `createdb`), trong
+  khi `cau-hinh.md` ghi "cơ sở dữ liệu: không có mặc định" — ba tệp nói ba kiểu về cùng một thứ.
 - `he-thong.md` mục 3 khẳng định chỉ 22/80/443 mở. Đó là hành vi đo được trên **một** VPS, không
   phải hằng số: máy có dịch vụ khác (mail, game server) sẽ mở thêm cổng.
+
+## 7. Đợt 3 — sửa nốt xung đột, 2026-12-15
+
+Bốn xung đột, tìm bằng cách soát lại toàn bộ chứ không chỉ soát chỗ đã biết:
+
+| # | Xung đột | Sửa |
+|:--|:---|:---|
+| 1 | **`deploy.log` sai quyền, và nó phá một việc trong sổ tay.** `ban-giao.md` khai `root:<app> 0640`, còn script ghi bằng `>>` khi chạy root → `root:root` với umask của người chạy. Ở `0640 root:app` thì `deploy` — tài khoản vận hành, không thuộc nhóm `app` — **không đọc được**, nên `tail -n 30 /srv/app/deploy.log` ở `van-hanh.md` việc 8 (chạy không có `sudo`) chết với `Permission denied` | `nhat_ky()` trong `phat-hanh.sh` tự tạo file bằng `install -m 0644` và `chmod 0644` mỗi lần ghi, không phụ thuộc umask; `ban-giao.md` ghi `root:root 0644` và nói rõ đọc được **không cần `sudo`** |
+| 2 | **Database: ba tệp ba kiểu.** `cau-hinh.md` nói "không có mặc định", còn `he-thong.md`, `ban-giao.md`, `van-hanh.md` hardcode PostgreSQL | `cau-hinh.md` ghi PostgreSQL là mặc định của skill và engine khác phải ghi vào `BAN-GIAO.md`; `van-hanh.md` việc 10 có bảng ba engine (PostgreSQL / MySQL / SQLite) với dump, kiểm, phục hồi; `ban-giao.md` mẫu đổi thành `<engine>` |
+| 3 | **Cổng: bảng trong `he-thong.md` đọc như bản kiểm kê máy**, trong khi nó là thiết kế của skill | thêm một đoạn nói rõ bảng là cổng **skill mở**, máy chạy thêm dịch vụ thì mở thêm cổng là bình thường, cái sai là cổng nội bộ hở ra Internet |
+| 4 | **`lo-hong.md` tự nhận "hai mươi lỗi"** nhưng từ đợt 2 đã có 22 mục (bảng 20 dòng + dòng 21, 22) | tiêu đề và bảng ở `SKILL.md` đổi thành hai mươi hai |
+
+**Đã kiểm:** mọi con trỏ `mục N` — cả nội bộ lẫn dạng `` `tệp.md` mục N `` — trỏ tới tiêu đề có
+thật (soát tự động toàn bộ 17 tệp); bảng "mục trong `SKILL.md` cũ" đặt tên cột như vậy để số mục
+cũ không bị đọc thành số mục của tài liệu hiện tại; `bash -n scripts/phat-hanh.sh` qua sau khi sửa
+`nhat_ky()`.
+
+**Chưa kiểm:** chưa chạy `phat-hanh.sh` thật để thấy `deploy.log` ra `0644` — phép kiểm là đọc mã,
+chưa phải chạy máy. Bảng MySQL/SQLite viết theo lệnh chuẩn của từng công cụ, chưa chạy trên máy có
+hai engine đó.
 
 **Đã kiểm:** không còn chuỗi `3082` hay `uniqlo` trong toàn skill; mọi đường dẫn `references/`,
 `scripts/`, `templates/` được nhắc đều trỏ tới tệp có thật; `bash -n` trên

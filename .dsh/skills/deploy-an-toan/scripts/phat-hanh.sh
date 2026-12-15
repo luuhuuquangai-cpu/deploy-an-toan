@@ -50,7 +50,17 @@ chet() {
   ghi_loi "$ham" "$*"
   exit 1
 }
-nhat_ky() { printf '%s %s\n' "$(gio)" "$*" >>"$NHAT_KY"; }
+# Người vận hành đọc file này bằng `tail` mà không có sudo (van-hanh.md việc 8), nên quyền phải là
+# 0644 và không được phụ thuộc umask của người chạy — umask 0027 cho ra 0640 root:root, và lệnh
+# `tail` đó chết với Permission denied.
+nhat_ky() {
+  if [[ ! -e "$NHAT_KY" ]]; then
+    install -m 0644 /dev/null "$NHAT_KY" || chet nhatKy "không tạo được $NHAT_KY"
+  else
+    chmod 0644 "$NHAT_KY" || chet nhatKy "không đặt được quyền 0644 cho $NHAT_KY"
+  fi
+  printf '%s %s\n' "$(gio)" "$*" >>"$NHAT_KY"
+}
 
 kiem_cong_cu() {
   local lenh

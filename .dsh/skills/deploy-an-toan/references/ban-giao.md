@@ -76,7 +76,7 @@ https://<domain>. Người dùng vào bằng trình duyệt, không cài gì.
 Đường đi của một lượt truy cập:
 
     khách → DNS <domain> → <IP>:443 → nginx → 127.0.0.1:<cổng app> → app (user <app>)
-                                                              → PostgreSQL 127.0.0.1:5432
+                                                              → <engine> 127.0.0.1:<cổng DB>
                                                               → /srv/app/shared/uploads
 
 Đang chạy bản: <2026-12-13T04-15-02-137Z>, đẩy lúc <giờ>, bởi <ai>.
@@ -92,7 +92,7 @@ https://<domain>. Người dùng vào bằng trình duyệt, không cài gì.
 | `/srv/app/releases/` | `root:<app> 0755` | chứa từng bản mã, giữ 5 bản gần nhất | `ls -1 \| wc -l` | xoá từng thư mục, giữ bản đang chạy |
 | `/srv/app/current` | symlink | trỏ bản đang chạy | `readlink -f` | đổi sang bản khác |
 | `/srv/app/bin/phat-hanh.sh` | `root:root 0750` | script phát hành và quay lui, chạy bằng `sudo` | `test -x <đường dẫn> && echo co` | `rm -f`, mất đường lui một lệnh |
-| `/srv/app/deploy.log` | `root:<app> 0640` | nhật ký từng lần phát hành, mỗi dòng một sự kiện | `tail -n 5` | `rm`, mất lịch sử phát hành |
+| `/srv/app/deploy.log` | `root:root 0644` | nhật ký từng lần phát hành, mỗi dòng một sự kiện | `tail -n 5` **không cần `sudo`** | `rm`, mất lịch sử phát hành |
 | `/srv/app/shared/uploads/` | `<app>:<app> 0750` | file khách tải lên; **không** mất khi cập nhật | `du -sh` | **không gỡ**: xoá là mất dữ liệu |
 | `/var/backups/` | `root:root 0700` | bản sao lưu database hằng ngày | `ls -lht \| head -3` | xoá theo chính sách lưu trữ, không xoá tay |
 | user `<app>` | user hệ thống | chạy app, không đăng nhập được | `getent passwd <app>` | `userdel <app>` sau khi đã dừng service |
@@ -140,7 +140,9 @@ Phép kiểm 8 là phép duy nhất chứng minh hệ thống dùng được th�
 
 ## 6. Sao lưu và phục hồi
 
-- Database: `<tên db>`, dump hằng ngày lúc <giờ> vào `/var/backups/`, giữ <số> ngày.
+- Database: `<engine>` (PostgreSQL / MySQL / SQLite), tên `<db>`, dump hằng ngày lúc <giờ> vào
+  `/var/backups/`, giữ <số> ngày. Engine phải ghi rõ: lệnh dump và phục hồi khác nhau theo engine,
+  và người đọc tệp này không tự đoán được.
 - File khách tải lên: `/srv/app/shared/uploads`, sao lưu <cách>, <tần suất>.
 - Cấu hình: `/etc/<app>/`, `/etc/nginx/`, `/etc/systemd/system/` nằm trong <repo hay bản sao lưu>.
 - **Đã thử phục hồi lần cuối:** <ngày>. Cách thử: `references/van-hanh.md` việc 10.

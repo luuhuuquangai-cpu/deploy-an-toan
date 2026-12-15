@@ -20,7 +20,7 @@ có giá trị mặc định hợp lý thì dùng luôn rồi nói ra một dòn
 | user chạy app | `app` | B8 |
 | thư mục phát hành | `/srv/app` | B8 |
 | endpoint kiểm sức khoẻ | `/healthz`, thử `/health`, `/healthz`, `/api/health`, `/` theo thứ tự đó và dùng cái trả 200 | 6.2 |
-| cơ sở dữ liệu | không có mặc định — hỏi nếu dự án có migration | 6.3 |
+| cơ sở dữ liệu | PostgreSQL, cổng 5432 — mặc định của skill; engine khác thì ghi engine vào `BAN-GIAO.md` mục 6 và vào tệp phiên | 6.3 |
 | IP quản trị | IP công khai hiện tại của máy đang chạy; nói rõ đã lấy IP nào | B3 |
 | kênh báo sự cố | không hỏi; báo thẳng trong câu trả lời | 12 |
 
@@ -53,6 +53,9 @@ Quay lui mã mà dữ liệu đã đổi theo kiểu không tương thích là m
 
 Trước migration: `pg_dump -Fc <db> > /var/backups/<db>-$(date -u +%FT%TZ).dump` và kiểm file dump
 có kích thước hợp lý. Không xoá bản dump đó trong 7 ngày.
+
+Lệnh dump, kiểm và phục hồi cho MySQL/MariaDB và SQLite nằm ở `van-hanh.md` việc 10 — cùng một
+bảng, ba engine, để engine của dự án không phải suy ra từ tài liệu này.
 
 Migration chạy bằng user app, với role chỉ có quyền trên schema của nó; không chạy bằng `root` và
 không chạy bằng role siêu quản trị:

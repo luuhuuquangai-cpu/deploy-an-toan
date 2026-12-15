@@ -35,7 +35,7 @@ là một trong bảy bước đó**, và biết bước nào thì biết phải
         │     └─ ghi lại mọi lượt vào /var/log/nginx/
         ▼  ④ nginx chuyển tiếp vào app, qua cổng 3000, chỉ trong nội bộ máy
    ⑤ app — chương trình của bạn, do systemd giữ chạy, dưới tài khoản tên app
-        │     ├─► ⑥ PostgreSQL ở cổng 5432 — đọc và ghi dữ liệu
+        │     ├─► ⑥ database — PostgreSQL ở cổng 5432 (mặc định của skill này)
         │     └─► ⑦ /srv/app/shared/uploads — file khách tải lên
         ▼
    app trả HTML, nginx trả về cho điện thoại của khách
@@ -185,6 +185,10 @@ nghe ở cổng nào thì chỉ vào được dịch vụ đó qua cổng đó. 
 | 3000 | chỉ trong máy | nginx chuyển tiếp vào app | **không** mở ra ngoài |
 | 5432 | chỉ trong máy | app nối vào database | **không** mở ra ngoài |
 
+Bảng này là những cổng **skill này mở**, không phải bản kiểm kê máy bạn: dự án chạy thêm dịch vụ
+khác (mail, worker, game server) thì máy mở thêm cổng, và điều đó không sai. Điều sai là cổng nội
+bộ (3000, 5432) hở ra Internet.
+
 "Chỉ trong máy" nghĩa là chương trình trên chính máy chủ gọi được, còn từ Internet thì không. Muốn
 kiểm chứng: từ máy tính của bạn chạy `nc -z <IP> 5432`, phải **không** kết nối được. Nối được là
 database đang lộ, và nó sẽ bị quét trong vài giờ.
@@ -206,7 +210,7 @@ chỉ cần nhớ **dữ liệu thật nằm ở đâu** và **chỗ nào không
 | `/srv/app/releases/<thời điểm>/` | mã của từng bản, mỗi bản một thư mục | `root`, app chỉ đọc |
 | `/srv/app/shared/uploads/` | file khách tải lên | `app` |
 | `/srv/app/bin/phat-hanh.sh` | script phát hành và quay lui | `root` |
-| `/srv/app/deploy.log` | nhật ký từng lần phát hành | `root` |
+| `/srv/app/deploy.log` | nhật ký từng lần phát hành | `root`, quyền `0644` nên bạn đọc được |
 | `/etc/app/app.env` | mật khẩu database, khoá bí mật | `root` ghi, `app` đọc |
 | `/etc/nginx/sites-available/` | cấu hình site | `root` |
 | `/etc/systemd/system/` | file mô tả cách khởi động app | `root` |

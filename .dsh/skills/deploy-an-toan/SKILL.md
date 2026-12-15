@@ -76,7 +76,7 @@ Trỏ bằng **tên tệp**, không bằng số mục: số mục đổi khi tà
 | Phát hành và quay lui | `references/phat-hanh.md` | năm cổng A–E, artifact, symlink, `--quay-lui` |
 | Kiểm sau khi phát hành | `references/kiem-sau-deploy.md` | hai script, tám phép kiểm tay, ba kết cục |
 | Sự cố: nghi bị xâm nhập | `references/su-co.md` | bảy bước giữ bằng chứng, cắt đường vào, xoay bí mật |
-| Hai mươi lỗi bị can thiệp từ ngoài | `references/lo-hong.md` | mỗi dòng: kẻ ngoài làm gì, chốt ở đâu, kiểm bằng gì |
+| Hai mươi hai lỗi bị can thiệp từ ngoài | `references/lo-hong.md` | mỗi dòng: kẻ ngoài làm gì, chốt ở đâu, kiểm bằng gì |
 | Việc không được làm | `references/khong-lam.md` | 25 dòng, xếp theo nhóm, kèm hậu quả |
 | Bàn giao hai tầng | `references/ban-giao.md` | tám dòng trong chat, mẫu tám mục, năm phép kiểm |
 | Quyền: khoá ≠ `sudo` ≠ quyền file | `references/nang-quyen.md` | bốn đường nâng quyền, `NOPASSWD` hẹp, nhóm + `setgid`, máy đã có app |

@@ -231,10 +231,18 @@ sudo -u postgres pg_restore --list /var/backups/<file>.dump | head -n 10
 Dòng thứ hai quan trọng hơn dòng đầu: file dump hỏng vẫn nằm đó với kích thước bình thường, chỉ khi
 đọc được nó mới chứng minh bản sao lưu dùng được.
 
-Hai lệnh trên đúng khi database là **PostgreSQL** (mặc định của skill này). Dự án dùng MySQL,
-SQLite hay loại khác thì lệnh khác — hỏi người phụ trách, đừng đoán.
+Lệnh đúng phụ thuộc **database của bạn là loại nào**. Loại đó ghi ở `BAN-GIAO.md` mục 6, dòng
+"Database". Không thấy ghi thì hỏi người phụ trách — đừng đoán, vì ba loại dưới đây dùng ba bộ lệnh
+khác nhau và không thay nhau được:
 
-Thử phục hồi thật, mỗi quý một lần, vào database tạm — **không** đụng database thật:
+| Database | Dump | Kiểm file dump | Phục hồi thử |
+|:---|:---|:---|:---|
+| PostgreSQL (mặc định) | `sudo -u postgres pg_dump -Fc <db> > /var/backups/<file>.dump` | `sudo -u postgres pg_restore --list <file>.dump` | bốn lệnh ở dưới |
+| MySQL / MariaDB | `mysqldump --single-transaction <db> > /var/backups/<file>.sql` | `grep -c 'CREATE TABLE' <file>.sql` | `mysql -e 'CREATE DATABASE app_kiemtra'`, `mysql app_kiemtra < <file>.sql`, `mysql -e 'SHOW TABLES' app_kiemtra` |
+| SQLite | `sqlite3 <tệp>.db ".backup '/var/backups/<file>.db'"` | `sqlite3 <file>.db '.tables'` | `cp <file>.db app_kiemtra.db` rồi `sqlite3 app_kiemtra.db '.tables'` |
+
+Bốn lệnh phục hồi thử cho PostgreSQL, mỗi quý một lần, vào database tạm — **không** đụng database
+thật:
 
 ```
 sudo -u postgres createdb app_kiemtra

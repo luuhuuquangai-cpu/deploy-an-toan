@@ -1,4 +1,4 @@
-# Hai mươi lỗi hay bị can thiệp từ ngoài
+# Hai mươi hai lỗi hay bị can thiệp từ ngoài
 
 Dùng khi: dựng máy (`quy-trinh.md`), kiểm sau phát hành (`kiem-sau-deploy.md`), hoặc truy nguyên một
 sự cố (`su-co.md`).
