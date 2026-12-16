@@ -303,7 +303,10 @@ root đã đặt xong. Từ đây phát hành và quay lui đi qua đúng một 
    install -d -o root -g deploy -m 2775 /srv/app/incoming
    ```
 
-5. Kiểm bằng chính `deploy`, không kiểm bằng root — bốn dòng, cả bốn phải ra đúng:
+5. Kiểm bằng chính `deploy`, không kiểm bằng root — bốn dòng, cả bốn phải ra đúng. Mở phiên SSH của
+   `deploy`, hoặc bọc mỗi lệnh bằng `su - deploy -c '<lệnh>'`. Chạy chúng trong phiên root là kiểm vô
+   nghĩa: root không đi qua `sudo`, nên dòng đầu sẽ ra `0` trên cả máy sạch lẫn máy còn
+   `NOPASSWD: ALL`.
 
    ```
    sudo -n -u root true; echo "toan-quyen=$?"                  # phải KHÁC 0: không còn sudo toàn phần
