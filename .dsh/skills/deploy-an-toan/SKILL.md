@@ -26,7 +26,7 @@ chạy gì và tự làm được mười việc thường ngày. Thiếu một 
 Thứ tự không đổi được: **đóng bề mặt trước, chạy app sau, kiểm chứng cuối.** Đưa app lên máy chưa
 đóng bề mặt là mở cửa trước rồi mới lắp khoá.
 
-Root là chuyện của giai đoạn dựng máy, không phải của đời sống hằng ngày. Mười một trong mười ba
+Root là chuyện của giai đoạn dựng máy, không phải của đời sống hằng ngày. Mười ba trong mười bốn
 bước dựng máy cần root, và điều đó không tránh được — `/etc` là `root:root 0755` nên mọi thứ tạo mới
 trong đó đều bắt buộc root. Cái tránh được là **root vĩnh viễn**: nếu sau khi dựng máy xong mà mỗi
 lần phát hành vẫn phải có mật khẩu root thì đó là lỗi thiết kế, và B12.5 là bước sửa nó.
