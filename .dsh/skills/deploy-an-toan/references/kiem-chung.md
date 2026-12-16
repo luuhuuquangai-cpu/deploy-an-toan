@@ -221,7 +221,7 @@ có thật.
   chưa chạy trên Go, PHP, hay monorepo nhiều dự án trong một thư mục.
 - Chưa chạy lại `evals/` với `SKILL.md` mới; bốn eval `needs_review` vẫn nguyên trạng.
 
-**Rủi ro khi tin vào đợt này:** `B0.5` làm lần dựng máy đầu lâu hơn, vì phải chốt năm bảng với người
+**Rủi ro khi tin vào đợt này:** `B0.5` làm lần dựng máy đầu lâu hơn, vì phải chốt sáu bảng với người
 dùng trước khi ghi. Thời gian tăng chưa đo. Nếu người dùng bỏ qua cổng duyệt, bước này vẫn để lại
 dấu trong tệp phiên (`quyet_dinh=`) — nhưng một bảng chưa duyệt là rủi ro đã biết, không phải rủi ro
 đã hết.

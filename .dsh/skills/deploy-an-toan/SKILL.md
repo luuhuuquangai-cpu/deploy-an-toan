@@ -5,8 +5,9 @@ description: >
   project path before any plan or command. nginx, TLS, systemd, hardening, security headers,
   blocked files and backup dumps with curl checks, atomic release with one-command rollback,
   health check, incident response. Use for production deployment of Python/Node/Go/PHP apps,
-  VPS setup, nginx config, server hardening, failing health check, rolling back, or auditing
-  files and headers that must not be public. /deploy-an-toan.
+  VPS setup, nginx config, server hardening, failing health check, rolling back, deciding whether
+  an admin panel runs in its own process or inside the web app, or auditing files and headers that
+  must not be public. /deploy-an-toan.
 metadata:
   author: Jax
   tags:
@@ -77,7 +78,7 @@ Trỏ bằng **tên tệp**, không bằng số mục: số mục đổi khi tà
 |:---|:---|:---|
 | Hỏi, kiểm câu trả lời, dò khoá, bốn tình huống kết nối, mật khẩu dự phòng, tệp phiên | `references/vao-cua.md` | từ ba câu trả lời tới phiên SSH đầu tiên |
 | B0 — chẩn đoán máy lạ, chỉ đọc | `references/chan-doan-may.md` | bảy nhóm kiểm, ba kết luận `SACH`/`LA`/`NGHI_BI_CHIEM` |
-| B0.5 — chẩn đoán dự án, và bản tư vấn kiến trúc để người dùng duyệt | `references/ho-so-du-an.md` | hồ sơ dự án, sáu ranh giới tin cậy, sổ bí mật, kế hoạch quyền, cổng duyệt |
+| B0.5 — chẩn đoán dự án, và bản tư vấn kiến trúc để người dùng duyệt | `references/ho-so-du-an.md` | hồ sơ dự án, sáu ranh giới tin cậy, sổ bí mật, kế hoạch quyền, quyết định tách hay ghép khu quản trị, cổng duyệt |
 | Dựng máy từ số 0 | `references/quy-trinh.md` | runbook `B1…B13`, mỗi bước lệnh + phép kiểm + hỏng thì đọc đâu |
 | Phát hành và quay lui | `references/phat-hanh.md` | năm cổng A–E, artifact, symlink, `--quay-lui` |
 | Kiểm sau khi phát hành | `references/kiem-sau-deploy.md` | hai script, tám phép kiểm tay, ba kết cục |
@@ -99,7 +100,8 @@ Trỏ bằng **tên tệp**, không bằng số mục: số mục đổi khi tà
    Chi tiết: `references/vao-cua.md`.
 2. **B0, chỉ đọc.** Chạy trước mọi bước ghi, kể cả trước B1. Chi tiết: `references/chan-doan-may.md`.
 3. **B0.5, chỉ đọc.** Hồ sơ dự án thành một bản tư vấn kiến trúc, và người dùng duyệt. Bước này chốt
-   bí mật, số tiến trình và chiều mở — ba thứ phải biết trước khi ghi dòng đầu tiên.
+   bí mật, số tiến trình, việc tách khu quản trị và chiều mở — bốn thứ phải biết trước khi ghi dòng
+   đầu tiên.
    Chi tiết: `references/ho-so-du-an.md`.
 4. **Chọn chế độ theo kết luận B0** — bảng ở mục 4. Không suy chế độ từ lời người dùng mô tả máy.
 5. **Dựng máy `B1…B13`**, hoặc phát hành nếu máy đã dựng xong. Mục 5 là danh sách kiểm.
@@ -153,8 +155,8 @@ B13 xong thì chuyển sang bàn giao. Chưa có `/srv/app/BAN-GIAO.md` là chư
 bước trên đã đạt hết.
 
 B0.5 không phải bước của runbook dựng máy: nó chạy trên máy bạn, trước khi có gì được ghi lên máy
-chủ, và nó có cổng duyệt riêng. Nó nằm trong bảng này vì bỏ nó là bỏ ba quyết định mà B8, B9, B12
-đang chờ.
+chủ, và nó có cổng duyệt riêng. Nó nằm trong bảng này vì bỏ nó là bỏ bốn quyết định mà B8, B9, B11,
+B12 đang chờ.
 
 ### 6. Bốn luật không đổi
 
