@@ -225,3 +225,14 @@ có thật.
 dùng trước khi ghi. Thời gian tăng chưa đo. Nếu người dùng bỏ qua cổng duyệt, bước này vẫn để lại
 dấu trong tệp phiên (`quyet_dinh=`) — nhưng một bảng chưa duyệt là rủi ro đã biết, không phải rủi ro
 đã hết.
+
+**Hai bản skill đang lệch, có chủ ý.** `quy-uoc.md` mục 3 nói sau mỗi đợt sửa phải chép sang bản
+global. Đợt này **không chép**, theo quyết định của người dùng ngày 2026-12-16: bản global ở
+`~/.dsh/skills/deploy-an-toan/` vẫn là bản 8 tệp từ trước đợt tách tệp (chưa có `quy-trinh.md`,
+`nang-quyen.md`, `ho-so-du-an.md`, chưa có B0.5 và B12.5), còn bản trong workspace là 18 tệp và là
+bản có hiệu lực.
+
+Hệ quả cụ thể, để người sau không nhầm: dự án khác mở skill này sẽ nhận **luồng cũ**, gồm B1 tạo tài
+khoản `--disabled-password` rồi `usermod -aG sudo` — tức đúng cái bẫy mật khẩu root mà đợt này sửa.
+Ai muốn hai bản khớp thì phải chép tay, và xoá `references/lo-hong-va-su-co.md` ở bản global trước,
+vì tệp đó đã được tách thành `lo-hong.md` và `su-co.md`.
