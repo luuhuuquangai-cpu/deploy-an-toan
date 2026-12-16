@@ -29,6 +29,7 @@ Gõ `exit` để ra.
 | Từ | Nghĩa đời thường |
 |:---|:---|
 | `sudo` | "cho tôi mượn quyền quản trị một lệnh". Bạn là `deploy`, không phải chủ máy; việc gì đụng tới cấu hình thì cần `sudo` phía trước. Không có `sudo` thì máy từ chối, và nó từ chối **trước khi** làm gì — không hỏng gì cả |
+| `sudo -n` | như `sudo`, nhưng "làm luôn, đừng hỏi mật khẩu". Nếu lệnh đó cần mật khẩu thì nó báo lỗi ngay thay vì treo chờ bạn. Lệnh trong tệp này dùng `-n` vì chúng nằm trong danh sách được phép sẵn — treo chờ mật khẩu là kiểu hỏng khó hiểu nhất |
 | `systemctl` | công tắc của một dịch vụ: `status` xem, `restart` khởi động lại, `is-active` hỏi còn chạy không |
 | `journalctl` | đọc sổ ghi sự kiện của máy. Log của app nằm ở đây, không nằm trong thư mục dự án |
 
@@ -119,7 +120,7 @@ sự cố.
 hình — app chỉ đọc file này lúc khởi động, nên sửa xong phải khởi động lại).
 
 ```
-sudo systemctl restart app && sleep 2 && curl -fsS http://127.0.0.1:3000/healthz
+sudo -n systemctl restart app && sleep 2 && curl -fsS http://127.0.0.1:3000/healthz
 ```
 
 `127.0.0.1` nghĩa là "chính máy này" — đây là kiểm từ bên trong, không đi qua Internet. Cổng `3000`
@@ -134,7 +135,7 @@ Lệnh này chỉ khởi động lại app, không đụng tới nginx, nên kh�
 **Khi nào:** bản vừa phát hành có lỗi, và bạn cần web chạy lại bản cũ **ngay**.
 
 ```
-sudo /srv/app/bin/phat-hanh.sh --quay-lui
+sudo -n /srv/app/bin/phat-hanh.sh --quay-lui
 curl -fsS https://vidu.example/healthz
 ```
 

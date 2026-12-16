@@ -179,3 +179,49 @@ dài 330 dòng mà làm một việc.
 **Chưa kiểm:** chưa dựng lại máy từ `B1…B13` để xác nhận B12 (bản mới) chạy đúng trên Linux thật;
 chưa chạy `evals/`; các con số trong hai tệp viết lại cho người mới vẫn là mặc định của skill, chưa
 phải số đo trên máy của người đọc.
+
+## 8. Đợt 4 — hồ sơ dự án và hạ quyền, 2026-12-16
+
+Đợt này sửa một lỗi thiết kế có bằng chứng: runbook cũ để B1 chạy `adduser --disabled-password` rồi
+`usermod -aG sudo deploy`, tức tạo tài khoản **có quyền sudo nhưng không có cách xác thực** — đúng
+tình huống `nang-quyen.md` mục 2 đã đo là "mọi mật khẩu đều sai, đường thoát duy nhất là mật khẩu
+root". Mười bước sau đều gọi `sudo`, nên mỗi lần dựng máy đều phải đi qua mật khẩu root, và không có
+bước nào hạ quyền sau khi dựng xong. Đợt này cũng thêm bước chẩn đoán dự án, vì B0 chỉ đọc máy.
+
+Đã đổi:
+
+| Tệp | Đổi gì |
+|:---|:---|
+| `references/ho-so-du-an.md` | **tệp mới.** B0.5: hồ sơ dự án, sáu ranh giới tin cậy, sổ bí mật, kế hoạch quyền, cổng duyệt trước khi ghi |
+| `references/quy-trinh.md` | B1 tách thành `B1a` (có mật khẩu) và `B1b` (không mật khẩu), bỏ lệnh mặc định dẫn vào nhánh chết; B8 tạo `/srv/app/incoming`; B9 lấy danh sách bí mật từ sổ bí mật; **B12.5 mới** — hạ quyền và kiểm bằng chính `deploy` |
+| `references/nang-quyen.md` | mục 12 mới: ba luật sudoers hẹp cho script phát hành, và vì sao luật không tham số mới là hẹp |
+| `scripts/phat-hanh.sh` | thêm chế độ **không tham số**: lấy bản mới nhất trong `/srv/app/incoming`, bắt buộc có `<artifact>.sha256`, dọn gói sau khi phát hành xong |
+| `references/phat-hanh.md` | lệnh phát hành và quay lui đổi sang `sudo -n`, kèm lý do |
+| `SKILL.md` | định nghĩa "xong" thành sáu thứ; bảng bước thêm B0.5 và B12.5; luật thứ tư; ba từ mới ở bảng từ dùng |
+| `references/ban-giao.md` | dòng "phát hành không cần mật khẩu root"; ba hàng bảng cho `/srv/app/incoming`, tệp sudoers, script; phép kiểm 7 |
+| `references/van-hanh.md` | `sudo` → `sudo -n` ở việc 4 và 5; một hàng giải thích `-n` bằng lời đời thường |
+
+**Đã kiểm:** `bash -n scripts/phat-hanh.sh` exit 0 sau khi thêm chế độ không tham số (chạy bằng
+`C:\Program Files\Git\bin\bash.exe -n`, phải mở quyền sandbox cho đúng lệnh đó vì sandbox chặn tạo
+pipe — xem `quy-uoc.md` mục 2). Mọi đường dẫn `references/` được nhắc trong tệp mới đều trỏ tới tệp
+có thật.
+
+**Chưa kiểm, phải tự xác nhận trên máy Linux thật:**
+
+- Chế độ **không tham số** của `phat-hanh.sh` **chưa chạy lần nào**: chưa thử phát hành thật từ
+  `/srv/app/incoming`, chưa thử nhánh thiếu `<artifact>.sha256`, chưa thử hai gói cùng nằm trong
+  thư mục nhận (nó phải chọn gói mới nhất, và đây là chỗ dễ sai nhất).
+- Ba luật sudoers ở `nang-quyen.md` mục 12 **chưa dùng trên máy thật**. Phép kiểm bằng
+  `sudo -n -l /srv/app/bin/phat-hanh.sh` là hành vi phải thấy tận mắt, không phải suy từ tài liệu:
+  sudo khớp lời gọi không tham số theo cách không hiển nhiên, và một bản sudo khác có thể in ra
+  khác thứ tự.
+- `B12.5` chưa chạy trên máy thật, nên chưa biết `sudo -n -u root true` có luôn trả khác `0` sau khi
+  gỡ `NOPASSWD: ALL` trên mọi bản Ubuntu hay không.
+- `ho-so-du-an.md` là văn xuôi: mười hai lệnh grep trong mục 1 đã chạy trên một dự án Node/Python,
+  chưa chạy trên Go, PHP, hay monorepo nhiều dự án trong một thư mục.
+- Chưa chạy lại `evals/` với `SKILL.md` mới; bốn eval `needs_review` vẫn nguyên trạng.
+
+**Rủi ro khi tin vào đợt này:** `B0.5` làm lần dựng máy đầu lâu hơn, vì phải chốt năm bảng với người
+dùng trước khi ghi. Thời gian tăng chưa đo. Nếu người dùng bỏ qua cổng duyệt, bước này vẫn để lại
+dấu trong tệp phiên (`quyet_dinh=`) — nhưng một bảng chưa duyệt là rủi ro đã biết, không phải rủi ro
+đã hết.

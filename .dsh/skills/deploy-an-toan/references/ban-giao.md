@@ -26,7 +26,7 @@ Tên miền:            vidu.example
 Bản đang chạy:       2026-12-13T04-15-02-137Z (sha256 <8 ký tự đầu>)
 Cổng mở:             22 (chỉ IP quản trị), 80, 443
 Bí mật:              /etc/app/app.env, 640 root:app
-Đường lui:           sudo /srv/app/bin/phat-hanh.sh --quay-lui
+Đường lui:           sudo -n /srv/app/bin/phat-hanh.sh --quay-lui
 Kiểm bảo mật:        scripts/kiem-tra-sau-deploy.sh — 0 HỎNG, <n> CẢNH BÁO
 ```
 
@@ -54,9 +54,10 @@ máy nào, và là chỗ để lần ra khi hai dự án cùng tên nằm trên 
 - **Mục 2 — đã đặt gì lên máy.** Mỗi dòng một đường dẫn kèm chủ:quyền, để làm gì, kiểm bằng gì, và
   **gỡ bằng gì**. Thiếu cột gỡ thì người nhận không dám dọn, và hệ thống thành thứ không ai dám
   đụng.
-- **Mục 5 — tám phép kiểm người dùng tự chạy.** Phép kiểm 8 là đăng nhập, tải một file lên, rồi
+- **Mục 5 — chín phép kiểm người dùng tự chạy.** Phép kiểm 9 là đăng nhập, tải một file lên, rồi
   thấy file đó trên đĩa. Đây là phép duy nhất chứng minh hệ thống dùng được thật, không chỉ "trả
-  200".
+  200". Phép kiểm 7 mới thêm để chứng minh không còn root vĩnh viễn — thiếu nó, mọi lần phát hành
+  sau lại phải đi tìm mật khẩu root.
 - **Mục 6 — sao lưu, kèm ngày thử phục hồi gần nhất.** Chưa thử phục hồi thì ghi đúng là chưa thử.
   Đây là mục hay bị ghi "có" nhất mà thực tế chưa ai làm.
 
@@ -81,6 +82,10 @@ https://<domain>. Người dùng vào bằng trình duyệt, không cài gì.
 
 Đang chạy bản: <2026-12-13T04-15-02-137Z>, đẩy lúc <giờ>, bởi <ai>.
 
+Phát hành không cần mật khẩu root: <có / không>, qua ba luật hẹp ở `/etc/sudoers.d/90-app-phat-hanh`.
+Nếu dòng này ghi "không" thì máy chưa qua B12.5, và mỗi lần đưa bản mới vẫn phải có mật khẩu root —
+đó là việc còn nợ, không phải cách máy này chạy.
+
 ## 2. Đã đặt gì lên máy
 
 | Đường dẫn | Chủ : quyền | Để làm gì | Kiểm bằng | Gỡ bằng |
@@ -91,7 +96,9 @@ https://<domain>. Người dùng vào bằng trình duyệt, không cài gì.
 | `/etc/<app>/app.env` | `root:<app> 0640` | mật khẩu database và khoá bí mật | `stat -c '%a %U:%G'` | `rm`, app không khởi động được nữa |
 | `/srv/app/releases/` | `root:<app> 0755` | chứa từng bản mã, giữ 5 bản gần nhất | `ls -1 \| wc -l` | xoá từng thư mục, giữ bản đang chạy |
 | `/srv/app/current` | symlink | trỏ bản đang chạy | `readlink -f` | đổi sang bản khác |
-| `/srv/app/bin/phat-hanh.sh` | `root:root 0750` | script phát hành và quay lui, chạy bằng `sudo` | `test -x <đường dẫn> && echo co` | `rm -f`, mất đường lui một lệnh |
+| `/srv/app/bin/phat-hanh.sh` | `root:root 0750` | script phát hành và quay lui, chạy qua luật `NOPASSWD` hẹp, **không cần mật khẩu** | `sudo -n -l /srv/app/bin/phat-hanh.sh` | `rm -f`, mất đường lui một lệnh |
+| `/srv/app/incoming/` | `root:<deploy> 2775` | chỗ tài khoản vận hành đặt bản mới vào; script tự dọn sau mỗi lần phát hành | `test -w /srv/app/incoming` | `rm -rf`, phát hành phải đặt bản vào chỗ khác |
+| `/etc/sudoers.d/90-app-phat-hanh` | `root:root 0440` | ba luật hẹp cho phát hành, quay lui, restart — đây là toàn bộ quyền của tài khoản vận hành | `sudo -l -U <tài khoản vận hành>` | `rm` rồi `visudo -c`, phát hành lại cần mật khẩu root |
 | `/srv/app/deploy.log` | `root:root 0644` | nhật ký từng lần phát hành, mỗi dòng một sự kiện | `tail -n 5` **không cần `sudo`** | `rm`, mất lịch sử phát hành |
 | `/srv/app/shared/uploads/` | `<app>:<app> 0750` | file khách tải lên; **không** mất khi cập nhật | `du -sh` | **không gỡ**: xoá là mất dữ liệu |
 | `/var/backups/` | `root:root 0700` | bản sao lưu database hằng ngày | `ls -lht \| head -3` | xoá theo chính sách lưu trữ, không xoá tay |
@@ -106,8 +113,8 @@ Mở `references/van-hanh.md` của skill, đối chiếu các con số dưới 
 - kiểm web còn sống: `curl -sS -o /dev/null -w '%{http_code}' https://<domain>/`
 - app có chạy: `systemctl is-active <app>`
 - xem log: `journalctl -u <app> -n 100`
-- khởi động lại: `sudo systemctl restart <app>`
-- quay lui: `sudo /srv/app/bin/phat-hanh.sh --quay-lui`
+- khởi động lại: `sudo -n systemctl restart <app>`
+- quay lui: `sudo -n /srv/app/bin/phat-hanh.sh --quay-lui`
 - thêm người vào khu vực mật khẩu: `sudo htpasswd -B /etc/<app>-auth/htpasswd <tên>`
 - xem file khách tải lên: `du -sh /srv/app/shared/uploads`
 - bản đang chạy: `readlink -f /srv/app/current`
@@ -122,7 +129,7 @@ Mở `references/van-hanh.md` của skill, đối chiếu các con số dưới 
 
 Lý do và hậu quả khi tự làm: `references/van-hanh.md`, mục cuối.
 
-## 5. Tám phép kiểm bạn tự chạy
+## 5. Chín phép kiểm bạn tự chạy
 
 Không cần tin lời ai; gõ và đọc kết quả.
 
@@ -132,11 +139,12 @@ Không cần tin lời ai; gõ và đọc kết quả.
 4. `curl -sI http://<domain>` → `301` trỏ sang `https://`.
 5. `sudo ss -lntp | grep -E ':(5432|3306|6379)'` → chỉ thấy `127.0.0.1`, không thấy `0.0.0.0`.
 6. `ps -o user= -p $(systemctl show -p MainPID --value <app>)` → `<app>`, không phải `root`.
-7. `sudo certbot certificates | grep Expiry` → còn hơn 30 ngày.
-8. Mở web bằng cửa sổ ẩn danh, đăng nhập, tải lên một file, rồi `ls -lht /srv/app/shared/uploads`
+7. `sudo -n -u root true; echo $?` → **khác `0`**: tài khoản vận hành không có toàn quyền root.
+8. `sudo certbot certificates | grep Expiry` → còn hơn 30 ngày.
+9. Mở web bằng cửa sổ ẩn danh, đăng nhập, tải lên một file, rồi `ls -lht /srv/app/shared/uploads`
    → thấy file vừa tải.
 
-Phép kiểm 8 là phép duy nhất chứng minh hệ thống dùng được thật, không chỉ "trả 200".
+Phép kiểm 9 là phép duy nhất chứng minh hệ thống dùng được thật, không chỉ "trả 200".
 
 ## 6. Sao lưu và phục hồi
 

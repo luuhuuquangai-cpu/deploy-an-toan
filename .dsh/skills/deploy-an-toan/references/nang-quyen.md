@@ -233,3 +233,38 @@ với quyền `0640`.
 
 **"Cấp root cho tiện thì sao?"** — Thì mọi người giữ private key đều là root. Và nếu khoá không có
 passphrase, "mọi người" nghĩa là "bất kỳ ai copy được một file 399 byte".
+
+## 12. Luật hẹp cho script phát hành — ba dòng sudoers
+
+Đây là đường 2 ở mục 5, áp cho việc có thật: phát hành và quay lui. Nó khác mục 5 ở một điểm quyết
+định: `phat-hanh.sh` **nhận tham số** (đường dẫn artifact), và `NOPASSWD: /srv/app/bin/phat-hanh.sh *`
+là `NOPASSWD: ALL` trá hình — người dùng truyền được bất kỳ đường dẫn nào. Vì vậy script có thêm chế
+độ **không tham số**: nó tự lấy bản mới nhất trong `/srv/app/incoming`.
+
+Cơ chế làm nên tính hẹp: **luật sudoers không có tham số chỉ khớp đúng lời gọi không tham số.**
+
+```
+deploy ALL=(root) NOPASSWD: /srv/app/bin/phat-hanh.sh
+deploy ALL=(root) NOPASSWD: /srv/app/bin/phat-hanh.sh --quay-lui
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart app
+```
+
+Ba dòng, ba lý do:
+
+- **dòng 1** — phát hành. Script tự chọn artifact trong `/srv/app/incoming` và tự kiểm sha256 từ tệp
+  `<artifact>.sha256` đi kèm; thiếu tệp đó thì nó từ chối. `deploy` không truyền được đường dẫn
+  khác, nên không đưa được gói từ ngoài thư mục nhận vào.
+- **dòng 2** — quay lui, đúng một tham số. Đường lui một lệnh không được đòi mật khẩu: quay lui lúc
+  3 giờ sáng không phải lúc đi tìm mật khẩu root.
+- **dòng 3** — khởi động lại service khi cần, và **không có `*`**. `systemctl *` là toàn quyền root,
+  vì `systemctl edit` ghi được tệp tuỳ ý (`khong-lam.md` mục 2).
+
+Giới hạn phải nói ra: luật này cho `deploy` chạy một chương trình bằng root. Gói xấu nhất vẫn chỉ
+chạy được dưới quyền `app`, đúng quyền mà `deploy` đã có sẵn qua đường 1 — chứ không thành lệnh của
+root, vì script không thực thi nội dung nào từ artifact: nó giải nén, từ chối `.env` và khoá riêng,
+đặt `root:app` chỉ đọc, rồi chuyển symlink.
+
+Đặt tệp: chủ `root:root`, mode `0440`, tên không có dấu chấm (mục 10), `visudo -cf` trước khi dùng.
+Kiểm: `sudo -l -U deploy`, `grep -rn NOPASSWD /etc/sudoers.d/`. Gỡ: xoá tệp rồi `visudo -c`.
+
+Bước nào đặt luật này, và phép kiểm bắt buộc đi kèm: `quy-trinh.md` B12.5.

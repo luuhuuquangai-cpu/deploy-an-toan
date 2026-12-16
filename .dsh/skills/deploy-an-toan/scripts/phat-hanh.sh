@@ -2,11 +2,16 @@
 #
 # phat-hanh.sh — đưa một bản phát hành lên máy chủ, kiểm sức khoẻ, tự quay lui nếu hỏng.
 #
-#   sudo /srv/app/bin/phat-hanh.sh <artifact.tar.gz> [sha256]
+#   sudo /srv/app/bin/phat-hanh.sh                                # không tham số: bản mới nhất trong incoming
+#   sudo /srv/app/bin/phat-hanh.sh <artifact.tar.gz> [sha256]     # đường dẫn tường minh
 #   sudo /srv/app/bin/phat-hanh.sh --quay-lui
 #
 # Đặt ở /srv/app/bin/, chủ root:root, quyền 0750. Chạy bằng root trên máy chủ.
 # Biến môi trường: APP_DIR, APP_USER, SERVICE, HEALTH_URL, KEEP_RELEASES, HEALTH_RETRIES.
+#
+# Chế độ không tham số tồn tại vì luật sudoers: một luật không có tham số chỉ khớp đúng lời gọi
+# không tham số, nên `deploy` chạy được việc phát hành mà không truyền được đường dẫn khác vào
+# (nang-quyen.md mục 12).
 #
 # Hai chế độ nằm chung một file vì dùng chung khoá, kiểm sức khoẻ và cách dọn bản cũ; tách ra sẽ
 # phải chép ba luật đó sang hai chỗ.
@@ -21,11 +26,14 @@ readonly URL_SUC_KHOE="${HEALTH_URL:-http://127.0.0.1:3000/healthz}"
 readonly GIU_LAI="${KEEP_RELEASES:-5}"
 readonly SO_LAN_THU="${HEALTH_RETRIES:-20}"
 readonly THU_MUC_BAN="$GOC/releases"
+readonly THU_MUC_CHO="$GOC/incoming"
 readonly KHOA_FILE="/var/lock/phat-hanh.lock"
 readonly NHAT_KY="$GOC/deploy.log"
 
 BAN_TRUOC=""
 TAM_DANG_DUNG=""
+ARTIFACT_CHO=""
+SHA_CHO=""
 
 # Một phép kiểm trượt giữa lúc giải nén phải bỏ lại thư mục tạm; dọn ở trap để lần từ chối sau
 # không để lại bản nửa vời nằm trong /srv/app.
@@ -75,6 +83,24 @@ kiem_cong_cu() {
 giu_khoa() {
   exec 9>"$KHOA_FILE" || chet giuKhoa "không mở được $KHOA_FILE"
   flock -n 9 || chet giuKhoa "đang có một lần phát hành khác chạy; chờ nó xong"
+}
+
+# Không nhận tham số nghĩa là phải tự quyết định phát hành cái gì, và quyết định đó không được dựa
+# vào thứ người gọi đặt vào: tệp sha256 đi kèm là bắt buộc, không có thì từ chối. Thiếu nó, chế độ
+# này thành "cài bất kỳ gói nào có trong incoming", kể cả gói bị sửa sau khi kiểm.
+chon_artifact_cho() {
+  local tep="" dong
+  if [[ -d "$THU_MUC_CHO" ]]; then
+    tep="$(find "$THU_MUC_CHO" -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz' \
+      -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
+  fi
+  [[ -n "$tep" ]] || chet chonArtifactCho "không có artifact nào trong $THU_MUC_CHO; đặt <tên>.tar.gz và <tên>.tar.gz.sha256"
+  [[ -f "$tep.sha256" ]] || chet chonArtifactCho "thiếu $tep.sha256; chế độ không tham số không nhận artifact không có sha256"
+  dong="$(head -1 -- "$tep.sha256")"
+  [[ "$dong" =~ ^[0-9a-f]{64} ]] || chet chonArtifactCho "$tep.sha256 không bắt đầu bằng sha256 hợp lệ"
+  ARTIFACT_CHO="$tep"
+  SHA_CHO="${dong:0:64}"
+  ghi "[deploy.phatHanh.chonArtifactCho] dùng $ARTIFACT_CHO sha256 $SHA_CHO"
 }
 
 kiem_artifact() {
@@ -205,7 +231,7 @@ phat_hanh() {
   local artifact="${1:-}"
   local sha="${2:-}"
   local ten
-  [[ -n "$artifact" ]] || chet phatHanh "thiếu đường dẫn artifact. Dùng: phat-hanh.sh <artifact.tar.gz> [sha256]"
+  [[ -n "$artifact" ]] || chet phatHanh "thiếu đường dẫn artifact. Dùng: phat-hanh.sh (không tham số, lấy từ $THU_MUC_CHO) hoặc phat-hanh.sh <artifact.tar.gz> [sha256]"
   kiem_cong_cu
   giu_khoa
   kiem_artifact "$artifact" "$sha"
@@ -223,17 +249,31 @@ phat_hanh() {
   fi
   don_ban_cu
   nhat_ky "PHAT_HANH ban=$ten sha256=$(sha256sum "$artifact" | cut -d' ' -f1) ket_qua=dat"
+  # Bản trong thư mục nhận đã thành bản phát hành; giữ lại là để lần chạy không tham số sau phát
+  # hành lại đúng gói cũ mà không ai gọi tới.
+  if [[ "$artifact" == "$THU_MUC_CHO/"* ]]; then
+    rm -f -- "$artifact" "$artifact.sha256"
+    ghi "[deploy.phatHanh.donThuMucCho] đã dọn $artifact"
+  fi
   ghi "Xong: $ten đang chạy. Quay lui: $0 --quay-lui"
 }
 
 main() {
-  if [[ "${1:-}" == "--quay-lui" ]]; then
-    kiem_cong_cu
-    giu_khoa
-    quay_lui "$(ban_ke_truoc)" "yêu cầu thủ công"
-    return 0
-  fi
-  phat_hanh "$@"
+  case "${1:-}" in
+    --quay-lui)
+      kiem_cong_cu
+      giu_khoa
+      quay_lui "$(ban_ke_truoc)" "yêu cầu thủ công"
+      ;;
+    "")
+      kiem_cong_cu
+      chon_artifact_cho
+      phat_hanh "$ARTIFACT_CHO" "$SHA_CHO"
+      ;;
+    *)
+      phat_hanh "$@"
+      ;;
+  esac
 }
 
 main "$@"

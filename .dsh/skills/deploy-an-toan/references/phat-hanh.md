@@ -28,15 +28,31 @@ công cụ build trên đó là một bề mặt tấn công thêm.
 ## 3. Đưa lên máy chủ
 
 ```
-scp app-<sha>.tar.gz deploy@IP:/tmp/
+scp app-<sha>.tar.gz app-<sha>.tar.gz.sha256 deploy@IP:/srv/app/incoming/
 ssh deploy@IP
+sudo -n /srv/app/bin/phat-hanh.sh
+```
+
+Lời gọi **không có tham số**, và đó không phải chuyện viết tắt: nó là điều kiện để phát hành không
+cần mật khẩu root. Luật sudoers không có tham số chỉ khớp đúng lời gọi không tham số (`nang-quyen.md`
+mục 12), nên `deploy` không truyền được đường dẫn khác vào script. Script tự lấy bản mới nhất trong
+`/srv/app/incoming` và tự kiểm sha256 từ tệp `<artifact>.sha256` đi kèm.
+
+`-n` cũng không phải trang trí: nó làm lệnh **thất bại thay vì treo** khi luật chưa đúng. Một lệnh
+`sudo` treo chờ mật khẩu trong script tự động là kiểu hỏng tệ nhất — không có thông tin mới, chỉ có
+thời gian chờ.
+
+Đường dẫn tường minh vẫn dùng được khi người vận hành ngồi ở terminal có mật khẩu:
+
+```
 sudo /srv/app/bin/phat-hanh.sh /tmp/app-<sha>.tar.gz <sha256>
 ```
 
 Script `scripts/phat-hanh.sh` (đặt ở `/srv/app/bin/`, chủ `root:root`, quyền `0750`) làm đúng
 trình tự: khoá chống chạy chồng → kiểm sha256 → giải nén vào `releases/<thời điểm>` → kiểm file
 cấm → `chown root:app`, `chmod` chỉ đọc → chuyển symlink → `systemctl restart` → kiểm sức khoẻ 20
-lần, mỗi lần cách 2 giây → không đạt thì tự quay lui → giữ 5 bản gần nhất.
+lần, mỗi lần cách 2 giây → không đạt thì tự quay lui → giữ 5 bản gần nhất. Xong thì nó dọn gói vừa
+dùng khỏi `/srv/app/incoming`.
 
 Tên bản có mili giây (`2026-12-13T04-15-02-137Z`) để hai lần phát hành sát nhau không đụng tên và
 vẫn sắp xếp được. Trượt kiểm sức khoẻ thì script quay lui, rồi **thoát với mã 1** — không bao giờ
@@ -62,8 +78,11 @@ migration là sao lưu một cái đã hỏng.
 ## 5. Quay lui
 
 ```
-sudo /srv/app/bin/phat-hanh.sh --quay-lui
+sudo -n /srv/app/bin/phat-hanh.sh --quay-lui
 ```
+
+Một lệnh, không mật khẩu, mục tiêu dưới 30 giây. Luật sudoers cho đúng lời gọi này là dòng 2 ở
+`nang-quyen.md` mục 12.
 
 Hoặc làm tay, ba lệnh:
 
@@ -72,6 +91,10 @@ sudo ln -sfn releases/<bản trước> /srv/app/.current.tmp
 sudo mv -Tf /srv/app/.current.tmp /srv/app/current
 sudo systemctl restart app && curl -fsS http://127.0.0.1:3000/healthz
 ```
+
+Khối làm tay này cần **mật khẩu**, và có lý do: `ln` và `mv` không nằm trong ba luật hẹp, nên chúng
+không thuộc đường phát hành không mật khẩu. Đường lui không mật khẩu là lệnh `--quay-lui` ở trên —
+script làm đúng hai bước symlink rồi tự kiểm sức khoẻ. Khối này chỉ dùng khi script không chạy được.
 
 Quay lui xong phải kiểm lại bằng `scripts/kiem-tra-sau-deploy.sh` và ghi vào nhật ký phát hành:
 giờ, bản bị bỏ, lý do. Bản bị bỏ giữ lại, không xoá, để còn đọc log và tái hiện.
