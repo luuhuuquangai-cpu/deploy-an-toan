@@ -1,6 +1,6 @@
-# G4 — triển khai `T1…T10`
+# G3 — triển khai `T1…T10`
 
-Dùng khi: G1 và G2 đã có kết luận, và người dùng đã chốt `duong=` ở G3.
+Dùng khi: G1 và G2 đã có kết luận; nếu G1 khác `DU_TIEU_CHUAN` thì người dùng đã nói `huong=`.
 Trả về: app chạy bằng user riêng, sau nginx có TLS, phát hành được không cần mật khẩu root, có
 đường lui đã thử.
 

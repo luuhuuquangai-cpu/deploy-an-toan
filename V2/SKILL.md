@@ -28,11 +28,13 @@ gì lên. Hai câu đó trả lời xong mới được ghi dòng đầu tiên l
 Skill này có hai mục đích, và chúng là hai cổng chặn, không phải hai lời khuyên:
 
 1. **Khám VPS** — máy này đang là gì, đủ tài nguyên chưa, bề mặt đóng chưa, có dấu hiệu bị chiếm
-   không, và **đủ chuẩn để deploy sản phẩm này chưa**. Kèm bốn đường dựng máy để người dùng chọn.
+   không, và **đủ chuẩn để deploy sản phẩm này chưa**. Báo cáo kết thúc bằng một bản lựa chọn: năm
+   hướng sửa, mỗi hướng có cái giá, để người dùng chọn.
 2. **Soát repo** — code này viết có an toàn không, có lộ bí mật, lộ database, lộ dữ liệu người
    dùng không, và cái gì phải sửa trước khi bản phát hành đầu tiên chạy.
 
-Thứ tự không đổi được: **cửa → khám máy → chốt đường → soát mã → triển khai → kiểm → bàn giao.**
+Thứ tự không đổi được: **cửa → khám máy → soát mã → triển khai → kiểm → bàn giao.** Bản lựa chọn
+nằm trong báo cáo khám, không phải một bước riêng phải đi qua.
 Đổi thứ tự là mở cửa trước rồi mới lắp khoá. Hai kiểu hỏng dưới đây đều qua được phép kiểm "site
 trả 200" và chỉ bị hai cổng đầu bắt: một bản phát hành đẩy kèm `dump.sql` nằm trong `public/`, và
 một máy còn khoá SSH của người dùng trước trong `authorized_keys`. G1 và G2 tồn tại vì hai kiểu
@@ -42,27 +44,27 @@ một máy còn khoá SSH của người dùng trước trong `authorized_keys`.
 
 1. **Báo cáo khám VPS** có điểm, kết luận, và danh sách việc phải sửa (hoặc "không có").
 2. **Báo cáo soát repo** có phát hiện, mức độ, và kết luận.
-3. **Người dùng đã chốt đường dựng** — ghi một dòng, kể cả khi chốt "đường mặc định".
+3. **Bản lựa chọn đã tới tay người dùng.** Máy đủ chuẩn thì không có gì phải chọn; máy chưa đủ
+   thì người dùng đã nói hướng xử lý, hoặc đã nói dừng.
 4. Sản phẩm chạy, kiểm sức khoẻ đạt, kiểm bảo mật từ ngoài đạt.
 5. Đường lui một lệnh, **đã thử một lần**, không phải "chắc là được".
 6. `BAN-GIAO.md` tồn tại, trong đó có sổ bí mật và **sổ rủi ro đã chấp nhận**.
 
 Thiếu thứ nào là chưa xong, kể cả khi site đã trả 200.
 
-## Bảy cổng
+## Sáu cổng
 
 | Cổng | Việc | Ghi lên máy chủ | Đọc ở đâu |
 |:---|:---|:---|:---|
 | `G0` | Hỏi ba câu: địa chỉ, cổng vào, dự án | không | `references/00-vao-cua.md` |
-| `G1` | Khám VPS, chỉ đọc, chấm điểm 20, ra kết luận | không | `references/01-kham-vps.md` + `02-tieu-chuan.md` |
+| `G1` | Khám VPS, chấm điểm 20, ra kết luận, kèm bản lựa chọn | không | `references/01-kham-vps.md`, `02-tieu-chuan.md`, `03-lua-chon.md` |
 | `G2` | Soát repo, chỉ đọc, ra danh sách phát hiện | không | `references/04-soat-repo.md` |
-| `G3` | Trình bốn đường dựng, người dùng chọn một | không | `references/03-duong-setup.md` |
-| `G4` | Triển khai `T1…T10` | có | `references/05-trien-khai.md` |
-| `G5` | Kiểm sau phát hành, từ ngoài và từ trong | không | `references/06-kiem-sau.md` |
-| `G6` | Bàn giao hai tầng | có | `references/07-ban-giao.md` |
+| `G3` | Triển khai `T1…T10` | có | `references/05-trien-khai.md` |
+| `G4` | Kiểm sau phát hành, từ ngoài và từ trong | không | `references/06-kiem-sau.md` |
+| `G5` | Bàn giao hai tầng | có | `references/07-ban-giao.md` |
 
 G1 và G2 chạy được song song: G1 đọc máy chủ, G2 đọc máy bạn. Cái chặn là kết luận, không phải
-thứ tự chạy: **không có `G4` khi G1 hoặc G2 chưa ra kết luận.**
+thứ tự chạy: **không có `G3` khi G1 hoặc G2 chưa ra kết luận.**
 
 Nghi máy đã bị chiếm thì dừng mọi cổng khác, sang `references/08-su-co.md`, và **không ghi gì lên
 máy**: `/etc/app/app.env` là mật khẩu database và khoá ký, đặt nó lên máy đang có người lạ là quà.
@@ -97,7 +99,7 @@ tệp, không khởi động lại gì. Nó đọc mười nhóm, in bảng đi�
 |:---|:---|:---|
 | `DU_TIEU_CHUAN` | ≥ 18/20, không nhóm nào 0 | dựng máy hoặc phát hành theo `05-trien-khai.md` |
 | `DAT_CO_DIEU_KIEN` | 14–17, không nhóm trọng yếu nào 0 | sửa danh sách ngắn (≤ 60 phút) rồi đi tiếp |
-| `CHUA_DU` | dưới 14, hoặc tài nguyên dưới ngưỡng lớp sản phẩm | chọn đường `C`/`D` ở `03-duong-setup.md` |
+| `CHUA_DU` | dưới 14, hoặc tài nguyên dưới ngưỡng lớp sản phẩm | đưa lựa chọn `C`/`D` ở `03-lua-chon.md` |
 | `KHONG_DU` | chặn cứng: OS hết hỗ trợ, đĩa gần đầy, uid 0 lạ, không có đường vào dự phòng | dựng lại máy, hoặc dừng |
 | `NGHI_BI_CHIEM` | có dấu hiệu bị chiếm | `08-su-co.md`, **không ghi gì lên máy** |
 
@@ -106,6 +108,12 @@ khoá không ai nhận là `KHONG_DU`. Ô "không xác định được" tính 0
 biết không phải là an toàn.
 
 Tiêu chuẩn theo lớp sản phẩm, công thức tính đĩa và RAM, bảng hết hỗ trợ: `references/02-tieu-chuan.md`.
+
+**Phần cuối của báo cáo là bản lựa chọn**, không phải một cổng riêng: năm hướng, mỗi hướng ghi cái
+sửa được, thời gian, cái mất đi, và cái không sửa được. Máy đủ chuẩn thì bảng vẫn nằm trong báo
+cáo nhưng không có câu hỏi nào chặn đường; máy chưa đủ thì hỏi **một** câu, nêu hệ quả nếu không
+chọn. Skill nêu một dòng ý kiến; quyết định là của người dùng, kể cả khi họ chọn hướng rẻ hơn mức
+máy cần. `references/03-lua-chon.md`.
 
 ## G2 — soát repo
 
@@ -124,24 +132,9 @@ Kết luận: `AN_TOAN` (không `CHAN`, không `NANG`) · `SUA_TRUOC` (có `NANG
 bước triển khai": `references/04-soat-repo.md`.
 
 Một bí mật đã vào lịch sử git thì **coi như đã lộ**: xoá khỏi code không đủ, phải xoay khoá trước
-khi bản mới chạy. Đây là lý do G2 đứng trước G4 chứ không phải sau.
+khi bản mới chạy. Đây là lý do G2 đứng trước G3 chứ không phải sau.
 
-## G3 — chọn đường dựng
-
-Không có một đường đúng cho mọi máy. Có bốn, và người dùng chọn sau khi đọc bảng giá của từng
-đường (thời gian, tiền, thứ mất đi):
-
-| Đường | Làm gì | Chọn khi |
-|:---|:---|:---|
-| `A` dựng lại | xoá ảnh cũ, cài OS sạch, chạy `T1…T10` | máy mới, máy không rõ nguồn, máy từng bị chiếm, OS hết hỗ trợ |
-| `B` gia cố tại chỗ | giữ máy, đóng bề mặt quanh app đang chạy | máy của bạn, sạch, app đang chạy không được downtime |
-| `C` nâng cấu hình | tăng RAM/đĩa/CPU rồi `A` hoặc `B` | tài nguyên dưới ngưỡng lớp sản phẩm |
-| `D` tách dữ liệu | database ra dịch vụ quản lý hoặc máy riêng | dữ liệu cá nhân, > 50 GB, cần khôi phục có kiểm chứng |
-
-Trình bảng, hỏi **một** câu, ghi quyết định. Bảng đầy đủ, cách resize đĩa/RAM, cách chuyển
-database, và mẫu câu hỏi: `references/03-duong-setup.md`.
-
-## G4 — triển khai
+## G3 — triển khai
 
 Mười bước, đúng thứ tự, bước nào chưa đạt phép kiểm thì không sang bước sau. Lệnh, phép kiểm,
 hỏng thì đọc đâu: `references/05-trien-khai.md`.
@@ -162,12 +155,12 @@ hỏng thì đọc đâu: `references/05-trien-khai.md`.
 Bước `T2` là bước duy nhất có thể khoá mọi người ra ngoài. Luật: mở phiên thứ hai thành công
 **trước khi** đóng phiên đang mở, mỗi lần.
 
-## G5 và G6 — kiểm rồi bàn giao
+## G4 và G5 — kiểm rồi bàn giao
 
-`G5` kiểm từ ngoài (mười hai phép `curl`) và từ trong (`ss`, quyền tệp, log, đĩa, điểm hardening).
+`G4` kiểm từ ngoài (mười hai phép `curl`) và từ trong (`ss`, quyền tệp, log, đĩa, điểm hardening).
 Ba kết cục: giữ bản mới, quay lui, hoặc dừng và gọi người. `references/06-kiem-sau.md`.
 
-`G6` ghi hai tầng: tám dòng trong chat, và `/srv/app/BAN-GIAO.md` — người không biết gì về server
+`G5` ghi hai tầng: tám dòng trong chat, và `/srv/app/BAN-GIAO.md` — người không biết gì về server
 đọc là biết máy này chạy gì, dữ liệu nằm đâu, và làm được mười việc thường ngày.
 `references/07-ban-giao.md`.
 
@@ -205,7 +198,7 @@ Ba kết cục: giữ bản mới, quay lui, hoặc dừng và gọi người. `
 | `references/00-vao-cua.md` | ba câu, phân tích địa chỉ, dò khoá, bốn tình huống kết nối, tệp trạng thái |
 | `references/01-kham-vps.md` | mười nhóm kiểm, lệnh, cách đọc, mẫu báo cáo |
 | `references/02-tieu-chuan.md` | định nghĩa "đủ chuẩn", ngưỡng theo lớp sản phẩm, công thức đĩa/RAM, chặn cứng |
-| `references/03-duong-setup.md` | bốn đường dựng, bảng giá, chuyển database, cổng duyệt |
+| `references/03-lua-chon.md` | bản lựa chọn: năm hướng, bảng giá, resize, chuyển database, khi nào hỏi |
 | `references/04-soat-repo.md` | chín nhóm soát, danh mục bí mật, lịch sử git, ánh xạ sang bước triển khai |
 | `references/05-trien-khai.md` | `T1…T10`: lệnh, phép kiểm, hỏng thì đọc đâu |
 | `references/06-kiem-sau.md` | mười hai phép kiểm ngoài, tám phép kiểm trong, ba kết cục |
@@ -234,8 +227,8 @@ Ba kết cục: giữ bản mới, quay lui, hoặc dừng và gọi người. `
 **"Deploy web của tôi lên VPS này."** G0 ba câu, dò khoá, kết nối. G1 chạy trước, chỉ đọc, ra
 `DAT_CO_DIEU_KIEN` kèm ba việc (bật cập nhật tự động, đóng cổng 8080, tạo đường vào dự phòng).
 G2 chạy song song trên máy bạn, ra `KHONG_DEPLOY` vì `.env` có khoá thanh toán sống trong lịch sử
-git. Trình người dùng: ba việc của máy, một việc của repo (xoay khoá), bốn đường. Người dùng chọn
-`A`. Xoay khoá trước, dựng máy, phát hành, kiểm, bàn giao.
+git. Báo cáo G1 kết thúc bằng bảng lựa chọn: ba việc của máy, và năm hướng kèm cái giá. Người dùng
+chọn `A`; agent ghi `huong=A`. Xoay khoá trước, dựng máy, phát hành, kiểm, bàn giao.
 
 **"Máy đang chạy, đẩy bản mới."** G1 trước; kết luận `DAT_CO_DIEU_KIEN`. G2 thấy `DEBUG=True`
 trong cấu hình mặc định và một route `/api/users/:id` không kiểm chủ sở hữu → hai phát hiện `CHAN`.
@@ -243,5 +236,5 @@ Không deploy. Sửa, phát hành lại, kiểm, bàn giao. Nếu người dùng
 trong sổ rủi ro, có tên người chấp nhận và mốc sửa — không phải im lặng.
 
 **"Khám con VPS này có ổn không."** Chỉ G1, không G0 đầy đủ (không có dự án để đẩy): hỏi địa chỉ
-và cổng vào, chạy script, trình báo cáo và bốn đường. Không ghi gì lên máy, không đề nghị deploy
-khi chưa được yêu cầu.
+và cổng vào, chạy script, trình báo cáo kèm bản lựa chọn. Không hỏi "chọn hướng nào" vì người
+dùng chỉ hỏi để biết; không ghi gì lên máy, không đề nghị deploy khi chưa được yêu cầu.

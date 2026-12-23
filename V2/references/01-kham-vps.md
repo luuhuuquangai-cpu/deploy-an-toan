@@ -195,7 +195,7 @@ Chặn cứng — điểm số không cứu được, gặp là `KHONG_DU`:
 7. Database/cache đang nghe ra internet.
 
 `KHONG_DU` không phải "không làm gì": nó là "không deploy lên máy này ở trạng thái này", và
-`03-duong-setup.md` là chỗ chọn đường sửa nó.
+`03-lua-chon.md` là chỗ đưa ra các hướng sửa nó để người dùng chọn.
 
 ## 4. Báo cáo
 
@@ -218,8 +218,16 @@ Lớp sản phẩm: <L0..L4> — <lý do chọn lớp>
 | Việc | Vì sao | Thời gian | Kiểm bằng gì |
 |:---|:---|:---|:---|
 
-## 4. Đường dựng đề xuất
-<A/B/C/D, kèm một câu lý do — chi tiết ở 03-duong-setup.md>
+## 4. Các lựa chọn cho người dùng
+| Hướng | Sửa được gì | Thời gian | Mất gì | Không sửa được gì |
+|:---|:---|:---|:---|:---|
+| A dựng lại | | | | |
+| B gia cố | | | | |
+| C nâng máy | | | | |
+| D tách dữ liệu | | | | |
+| E PaaS | | | | |
+
+Hợp nhất: <hướng> — <một lý do lấy từ bằng chứng G1>. Chi tiết: 03-lua-chon.md.
 
 ## 5. Chưa xác định được
 <những gì script không đọc được: snapshot, console, chủ sở hữu máy, lịch sử máy>
@@ -240,5 +248,5 @@ dùng máy này trước bạn. Cả ba đều phải hỏi người dùng và g
 | coi "không đọc được" là "không sao" | nhóm 7 ghi 2 điểm dù `ss` thiếu quyền | không đọc được = 0 điểm |
 | bỏ nhóm 9 vì "nhà cung cấp lo" | không có dòng nào về sao lưu | hỏi, và ghi câu trả lời vào mục 5 |
 | đánh giá bằng lớp sản phẩm đoán | `--lop` lấy mặc định L2 | suy lớp từ repo, ghi lý do |
-| chạy script rồi sửa máy luôn | có `apt install` trong cùng phiên | G1 chỉ đọc; sửa là `T1…T10` sau khi chốt đường |
+| chạy script rồi sửa máy luôn | có `apt install` trong cùng phiên | G1 chỉ đọc; sửa là `T1…T10`, sau khi người dùng nói `huong=` |
 | tin kết quả cũ 3 tuần | `g1=` trong tệp trạng thái cũ | quá 7 ngày thì khám lại |

@@ -1,4 +1,4 @@
-# G5 — kiểm sau phát hành
+# G4 — kiểm sau phát hành
 
 Dùng khi: `T9` báo xong. Không dùng lời của script làm bằng chứng duy nhất — script kiểm cái nó
 được viết để kiểm.
@@ -8,7 +8,7 @@ Ba kết cục, không có kết cục thứ tư:
 
 | Kết cục | Khi | Làm gì |
 |:---|:---|:---|
-| giữ bản mới | mọi phép kiểm ngoài đạt, trong không có lỗi mới | sang G6 |
+| giữ bản mới | mọi phép kiểm ngoài đạt, trong không có lỗi mới | sang G5 |
 | quay lui | một phép kiểm ngoài hỏng, nhưng bản trước còn | `phat-hanh.sh --quay-lui`, rồi mở lỗi |
 | dừng, gọi người | quay lui cũng hỏng, hoặc mất đường vào, hoặc nghi bị chiếm | `08-su-co.md`, không thử thêm |
 

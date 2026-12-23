@@ -1,6 +1,6 @@
-# G6 — bàn giao
+# G5 — bàn giao
 
-Dùng khi: G5 ra kết cục "giữ bản mới".
+Dùng khi: G4 ra kết cục "giữ bản mới".
 Trả về: tám dòng trong chat, và `/srv/app/BAN-GIAO.md` — tệp mà "xong" được định nghĩa bằng sự tồn
 tại của nó.
 

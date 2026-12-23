@@ -24,17 +24,22 @@ Bản `deploy-an-toan` hiện tại làm tốt phần thi công: mười bốn b
 
 ## 2. V2 tổ chức lại theo hai câu hỏi
 
-Hai mục đích của bạn trở thành hai cổng, mỗi cổng có đầu vào, phép đo, điểm và kết luận:
+Hai mục đích của bạn trở thành hai cổng, mỗi cổng có đầu vào, phép đo, điểm và kết luận. Cổng thứ
+nhất không chỉ kết luận "đủ hay không": nó kết thúc bằng một bản lựa chọn cho người dùng.
 
 | Cổng | Câu hỏi | Sản phẩm | Chặn gì |
 |:---|:---|:---|:---|
-| G1 khám VPS | máy này có đủ chuẩn cho sản phẩm này không | `BAO-CAO-VPS.md` + điểm 20 + 1 trong 5 kết luận | mọi lệnh ghi lên máy |
+| G1 khám VPS | máy này có đủ chuẩn cho sản phẩm này không, và nếu chưa thì có những hướng nào | `BAO-CAO-VPS.md` + điểm 20 + 1 trong 5 kết luận + **bảng lựa chọn** | mọi lệnh ghi lên máy |
 | G2 soát repo | code này có lộ bí mật, lộ dữ liệu, lộ người dùng không | `BAO-CAO-REPO.md` + phát hiện có mã + 1 trong 4 kết luận | đóng gói artifact |
-| G3 chọn đường | chưa đủ chuẩn thì sửa bằng đường nào | một dòng `duong=` | mọi bước `T1…T10` |
+| G3 triển khai | làm theo hướng người dùng đã chọn | bản phát hành đang chạy | — |
 
-Thứ tự bắt buộc: **cửa → khám máy → chốt đường → soát mã → triển khai → kiểm → bàn giao.** Người
+Thứ tự bắt buộc: **cửa → khám máy (kèm lựa chọn) → soát mã → triển khai → kiểm → bàn giao.** Người
 dùng nói "đăng nhập và deploy" thì việc đầu tiên là hỏi ba câu rồi chạy script khám, không phải
 `ssh` rồi `apt install`.
+
+Không có bước "chọn đường" riêng: agent đánh giá, đưa ra các lựa chọn kèm cái giá, người dùng chọn.
+Máy đủ chuẩn thì không có gì phải chọn, và bản lựa chọn vẫn nằm trong báo cáo để người dùng biết
+mình đang đứng ở đâu.
 
 ## 3. Vì sao thứ tự này, không phải thứ tự cũ
 
@@ -56,7 +61,7 @@ Ba lý do, mỗi lý do là một kiểu hỏng đủ phổ biến để chặn 
 |:---|:---|:---|
 | Đánh giá máy | `B0` ba kết luận về nguồn gốc | `G1` mười nhóm, điểm 20, năm kết luận, có ngưỡng theo lớp sản phẩm |
 | Đánh giá dự án | `B0.5` hồ sơ kiến trúc | tách đôi: `G2` soát bảo mật mã nguồn; hồ sơ kiến trúc gọn lại trong `05-trien-khai.md` |
-| Chọn cách làm | không có | `G3` bốn đường `A/B/C/D` + `E` (PaaS) với bảng giá thời gian/tiền/rủi ro |
+| Chọn cách làm | không có | cuối `G1`: năm hướng `A/B/C/D` + `E` (PaaS) với bảng giá thời gian/tiền/rủi ro, để người dùng chọn |
 | Điểm và kết luận | không có | có, kèm mã thoát để dùng được trong `if` |
 | Bí mật đã lộ | "xoay ở B9" | nguyên tắc riêng: **xoay trước khi deploy**, kèm bảng xoay theo loại |
 | Chống khoá SSH ngoài | có (`mat-duong-vao.md`) | giữ, gộp vào `08-su-co.md`, kèm bốn đường mở lại |
