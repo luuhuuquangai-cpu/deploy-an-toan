@@ -1,0 +1,72 @@
+# /etc/systemd/system/app.service
+#
+# Sau khi đặt file: systemctl daemon-reload && systemctl enable --now app
+# Sửa: Description, ExecStart (đường dẫn runtime thật), ReadWritePaths nếu app ghi chỗ khác.
+
+[Unit]
+Description=vidu.com web app
+Documentation=https://vidu.com
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=app
+Group=app
+WorkingDirectory=/srv/app/current
+EnvironmentFile=/etc/app/app.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+
+ExecStart=/usr/bin/node /srv/app/current/server.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+KillSignal=SIGTERM
+# App thoát không dọn dẹp trong 20 giây thì systemd gửi SIGKILL và báo lỗi vào journal.
+KillMode=mixed
+
+# --- Sandbox: các dòng dưới là thứ biến một lỗi ở app thành lỗi nhỏ, không thành toàn quyền máy ---
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+# App chết ngay khi khởi động với lỗi EPERM thì nới dòng dưới thành @system-service ~@privileged
+# hoặc bỏ hẳn, rồi thêm lại từng nhóm khi đã biết app cần gì. Đừng bỏ rồi để đó.
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0027
+
+# ProtectSystem=strict làm toàn bộ cây file chỉ đọc; chỉ những đường dẫn dưới đây ghi được.
+ReadWritePaths=/var/lib/app /srv/app/shared
+
+# Node, JVM, .NET cần bộ nhớ thực thi cho JIT nên KHÔNG bật dòng dưới.
+# Go, Rust, PHP-FPM bật được và nên bật.
+#MemoryDenyWriteExecute=yes
+
+# Giới hạn tài nguyên: app rò rỉ bộ nhớ thì bị giết, không kéo cả máy xuống.
+MemoryMax=1G
+TasksMax=512
+
+# Log app đi vào journal, xem bằng: journalctl -u app -f
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=app
+
+[Install]
+WantedBy=multi-user.target
