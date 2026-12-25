@@ -32,8 +32,14 @@ Không có `G3` khi `G1` hoặc `G2` chưa ra kết luận. Nghi máy đã bị 
 **không ghi gì lên máy**: `/etc/app/app.env` là mật khẩu database và khoá ký, đặt nó lên máy đang
 có người lạ là quà.
 
-`G1` ra một trong năm kết luận: `DU_TIEU_CHUAN` · `DAT_CO_DIEU_KIEN` · `CHUA_DU` · `KHONG_DU` ·
-`NGHI_BI_CHIEM`. `G2` ra một trong ba: `AN_TOAN` · `SUA_TRUOC` · `KHONG_DEPLOY`.
+`G1` ra một trong sáu kết luận: `DU_TIEU_CHUAN` · `DAT_CO_DIEU_KIEN` · `CHUA_DU` · `KHONG_DU` ·
+`NGHI_BI_CHIEM` · `MAY_TRANG`. `G2` ra một trong ba: `AN_TOAN` · `SUA_TRUOC` · `KHONG_DEPLOY`.
+
+Máy vừa tạo từ ảnh nhà cung cấp mà chưa dựng gì là `MAY_TRANG`: điểm thấp (6–10/20) vì chưa có
+tường lửa, chưa bật cập nhật tự động, chưa có sao lưu — trạng thái bình thường của máy mới, không
+phải máy hỏng. Skill bỏ bảng năm hướng, đưa **danh sách mười một thay đổi sẽ thực hiện trên máy**
+(tệp, gói, user, cổng, luật sudo), nói rõ cái gì không lùi được và đường lui, rồi hỏi một câu; không
+ghi gì lên máy trước câu trả lời. Chi tiết: `references/09-thay-doi-tren-may.md`.
 
 Điểm chỉ để tóm tắt; **chặn cứng quyết định một mình**. Máy 20/20 mà `authorized_keys` có một khoá
 không ai nhận là `KHONG_DU`.
@@ -54,7 +60,7 @@ Trước khi dùng, đọc `SKILL.md` mục "Sáu cổng" và chạy thử hai s
 
 ```
 SKILL.md                     Sáu cổng, mười bước triển khai, bốn luật không đổi
-references/                  9 tệp, mỗi tệp một việc
+references/                  10 tệp, mỗi tệp một việc
 scripts/                     3 script bash, chạy được nguyên trạng
 templates/                   4 tệp mẫu chép ra máy chủ rồi sửa chỗ đánh dấu
 ```
@@ -63,7 +69,7 @@ templates/                   4 tệp mẫu chép ra máy chủ rồi sửa chỗ
 
 | Tệp | Việc | Mã thoát |
 |:---|:---|:---|
-| `scripts/kham-vps.sh` | G1: khám máy, in điểm và kết luận | `0` đủ · `10` có điều kiện · `20` chưa đủ · `30` không đủ · `40` nghi bị chiếm · `2` lỗi |
+| `scripts/kham-vps.sh` | G1: khám máy, in điểm và kết luận | `0` đủ · `10` có điều kiện · `20` chưa đủ · `30` không đủ · `40` nghi bị chiếm · `5` máy trắng · `2` lỗi |
 | `scripts/soat-repo.sh` | G2: soát repo, in phát hiện và kết luận | `0` an toàn · `10` sửa trước · `30` không deploy · `2` lỗi |
 | `scripts/phat-hanh.sh` | T9: phát hành bản mới trong `/srv/app/incoming`, `--quay-lui` | `0` xong · `1` hỏng, đã quay lui |
 

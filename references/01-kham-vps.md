@@ -31,6 +31,7 @@ Mã thoát mang kết luận, nên dùng được trong `if`:
 | `20` | `CHUA_DU` |
 | `30` | `KHONG_DU` |
 | `40` | `NGHI_BI_CHIEM` |
+| `5` | `MAY_TRANG` |
 | `2` | script lỗi, chưa có kết luận — đọc dòng `[khamVps.*] LỖI` |
 
 Mã `2` không phải kết luận, và không được ghi thành kết luận. Máy không đọc được thì chưa biết,
@@ -182,6 +183,7 @@ DAT_CO_DIEU_KIEN    14 ≤ điểm ≤ 17, không nhóm 3/4/5/6 nào 0
 CHUA_DU             điểm < 14, hoặc có nhóm 3/4/5/6 bằng 0
 KHONG_DU            chặn cứng (danh sách dưới)
 NGHI_BI_CHIEM       nhóm 7 bằng 0
+MAY_TRANG           máy mới dựng, chặn cứng chỉ là thứ máy mới chưa có (mục 4)
 ```
 
 Chặn cứng — điểm số không cứu được, gặp là `KHONG_DU`:
@@ -197,14 +199,41 @@ Chặn cứng — điểm số không cứu được, gặp là `KHONG_DU`:
 `KHONG_DU` không phải "không làm gì": nó là "không deploy lên máy này ở trạng thái này", và
 `03-lua-chon.md` là chỗ đưa ra các hướng sửa nó để người dùng chọn.
 
-## 4. Báo cáo
+## 4. Máy trắng — máy mới dựng
+
+Máy trắng là máy vừa tạo từ ảnh của nhà cung cấp, chưa có gì của bạn. Nó **không** hỏng, và nó
+thường bị chấm thấp: nhóm 3/4/5/9 bằng 0 vì chưa có tường lửa, chưa bật cập nhật tự động, chưa có
+sao lưu. Điểm thật của một máy trắng lành: 6–10/20.
+
+Dấu hiệu (script in ra ở mục `may trang: dau hieu`, tất cả phải cùng đúng):
+
+| Dấu hiệu | Đọc bằng gì |
+|:---|:---|
+| không có `/srv/app`, không có `/etc/app/app.env` | `[[ -d ]]`, `[[ -e ]]` |
+| không dịch vụ nào đang chạy ngoài `sshd` | `systemctl is-active` cho nginx, apache2, caddy, docker, postgresql, mysql, mariadb, redis-server, mongod |
+| `/var/www` trống hoặc chỉ có `html` | `find -mindepth 1 ! -name html` |
+| uptime ≤ 7 ngày | `/proc/uptime` |
+| chỉ tài khoản mặc định (`root`, `ubuntu`, `debian`, `admin`, `ec2-user`, …) | `/etc/passwd`, uid ≥ 1000 |
+
+Kết luận `MAY_TRANG` (mã thoát `5`) chỉ ra khi **mọi** chặn cứng đều nằm trong hai thứ một máy mới
+chưa có: `root dang nhap duoc bang mat khau`, `khong co tuong lua`. Chặn cứng khác — OS hết hỗ trợ,
+RAM/đĩa dưới ngưỡng, uid 0 lạ, database nghe ra ngoài, không đọc được `sshd -T` — vẫn là `KHONG_DU`,
+và máy trắng không xoá được mấy lỗi đó. Nhóm 7 bằng 0 thì là `NGHI_BI_CHIEM`, không phải `MAY_TRANG`:
+máy mới không có cửa hậu nào.
+
+`MAY_TRANG` **không** cho phép chạy `T1` ngay. Nó cho phép bỏ bảng năm hướng `A…E` và thay bằng
+**một thông báo + một câu xác nhận**: máy sẽ đổi những gì, cái gì không lùi được, đường lui ở đâu.
+Danh sách thay đổi, mẫu thông báo và câu hỏi: `09-thay-doi-tren-may.md`. Ghi `may_trang=xac-nhan`
+vào tệp trạng thái rồi mới sang `T1`.
+
+## 5. Báo cáo
 
 Ghi `reports/<host>/BAO-CAO-VPS.md`, đúng sáu mục, không thêm:
 
 ```markdown
 # Khám VPS <host> — <ngày>
 
-Kết luận: <DU_TIEU_CHUAN|DAT_CO_DIEU_KIEN|CHUA_DU|KHONG_DU|NGHI_BI_CHIEM> — <điểm>/20
+Kết luận: <DU_TIEU_CHUAN|DAT_CO_DIEU_KIEN|CHUA_DU|KHONG_DU|NGHI_BI_CHIEM|MAY_TRANG> — <điểm>/20
 Lớp sản phẩm: <L0..L4> — <lý do chọn lớp>
 
 ## 1. Điểm theo nhóm
@@ -229,6 +258,10 @@ Lớp sản phẩm: <L0..L4> — <lý do chọn lớp>
 
 Hợp nhất: <hướng> — <một lý do lấy từ bằng chứng G1>. Chi tiết: 03-lua-chon.md.
 
+Kết luận `MAY_TRANG` thì mục 4 không phải bảng năm hướng: thay bằng bảng "Thay đổi sẽ thực hiện"
+(mười một việc, cột Hoàn tác) chép từ `09-thay-doi-tren-may.md` mục 3, và một dòng `may_trang=` sau
+khi người dùng trả lời.
+
 ## 5. Chưa xác định được
 <những gì script không đọc được: snapshot, console, chủ sở hữu máy, lịch sử máy>
 
@@ -240,7 +273,7 @@ Mục 5 không được để trống và không được ghi "không có" khi t
 biết sau khi chạy script: máy có snapshot hay không, nhà cung cấp có console hay không, và ai đã
 dùng máy này trước bạn. Cả ba đều phải hỏi người dùng và ghi lại câu trả lời.
 
-## 5. Sáu chỗ hay sai
+## 6. Sáu chỗ hay sai
 
 | Sai | Dấu hiệu | Sửa |
 |:---|:---|:---|

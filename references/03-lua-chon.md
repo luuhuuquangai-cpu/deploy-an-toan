@@ -115,6 +115,7 @@ Bảng này là gợi ý để người dùng đọc nhanh, không phải bảng
 | `KHONG_DU` vì uid 0 / khoá lạ / dùng chung máy | `A` trên máy mới | `E` | dựng lại là cách duy nhất xoá nghi ngờ |
 | `KHONG_DU` vì đĩa | `C` (đĩa) rồi `B` | `D` nếu dữ liệu làm đầy đĩa | nâng đĩa nhanh hơn chuyển dữ liệu |
 | `NGHI_BI_CHIEM` | `A` trên máy **mới** | `E` | máy bị chiếm không sửa sạch được |
+| `MAY_TRANG` | `A` chạy đủ `T1…T10` | — | máy mới, không có gì phải giữ; chỉ cần xác nhận danh sách thay đổi |
 | dữ liệu cá nhân hoặc > 50 GB | `D` + `A` | `E` | sao lưu và khôi phục phải có người chịu trách nhiệm |
 
 ## 4. Mẫu bảng lựa chọn trong báo cáo
@@ -131,6 +132,10 @@ Mục 4 của `BAO-CAO-VPS.md` là bảng này, không phải văn xuôi. Ngư�
 
 Kèm đúng một dòng ý kiến, dạng: `Hợp nhất: <hướng> — <một lý do lấy từ bằng chứng G1>.`
 
+Kết luận `MAY_TRANG` là ngoại lệ: không có bảng năm hướng, vì không có gì để chọn giữa "dựng lại
+máy" và "gia cố máy" khi máy chưa có gì. Thay vào đó là bảng thay đổi `T1…T10` và một câu xác nhận,
+theo `09-thay-doi-tren-may.md`.
+
 ## 5. Khi nào hỏi, khi nào không
 
 | Kết luận G1 | Hỏi? | Ghi gì |
@@ -140,6 +145,7 @@ Kèm đúng một dòng ý kiến, dạng: `Hợp nhất: <hướng> — <một 
 | `CHUA_DU` | **có**, một câu | `huong=C|D|E` kèm lý do |
 | `KHONG_DU` | **có**, một câu, nêu rõ hệ quả nếu không chọn | `huong=A` (thường), `huong=dung` nếu người dùng dừng |
 | `NGHI_BI_CHIEM` | **có**, và câu hỏi là "dựng máy mới hay dừng" | `huong=A-may-moi` hoặc `huong=dung` |
+| `MAY_TRANG` | **có**, một câu xác nhận danh sách thay đổi (không phải năm hướng) | `may_trang=xac-nhan`, `may_trang=dong-be-mat`, hoặc `huong=dung` |
 | người dùng chỉ hỏi "máy có ổn không" | **không** | chỉ báo cáo, không đề nghị deploy |
 
 Câu hỏi khi cần, một câu, kèm hệ quả của việc không chọn:
@@ -162,7 +168,9 @@ Một dòng trong `trang-thai.txt`:
 huong=A; vi=may-khong-ro-nguon; ngay=2026-12-23; nguoi=chu-du-an
 ```
 
-Chưa có dòng đó mà kết luận khác `DU_TIEU_CHUAN` thì không chạy `T1`.
+Chưa có dòng đó mà kết luận khác `DU_TIEU_CHUAN` thì không chạy `T1`. Kết luận `MAY_TRANG` ghi
+`may_trang=xac-nhan` (hoặc `may_trang=dong-be-mat`) thay cho `huong=`; hai giá trị này thay nhau,
+không cần cả hai.
 
 ## 7. Người dùng chọn hướng rẻ hơn mức máy cần
 
@@ -184,5 +192,6 @@ Ba dòng đó vào `BAN-GIAO.md` mục 7. Không từ chối deploy vì người
 - Có đúng một dòng "Hợp nhất", lý do lấy từ bằng chứng G1.
 - Kết luận khác `DU_TIEU_CHUAN` → có `huong=` trong `trang-thai.txt`, hoặc có `huong=chua-chon`
   kèm việc dừng.
+- Kết luận `MAY_TRANG` → có `may_trang=` và không có bảng năm hướng trong báo cáo.
 - `huong=C` → cửa sổ downtime đã ghi vào bàn giao. `huong=D` → cửa sổ đóng ghi và ngày xoá DB cũ.
 - `huong=dung` → không chạy gì thêm; báo cáo nói rõ máy đang ở trạng thái nào.

@@ -10,6 +10,10 @@ gợi ý: mỗi bước có lệnh, có phép kiểm, và có chỗ nói hỏng 
 Đường `B` (gia cố tại chỗ) chạy cùng danh sách, trừ `T5` (`/srv/app` đã có) và `T9` (phát hành bản
 đang chạy). Đường `A` chạy đủ mười bước.
 
+Máy trắng (`MAY_TRANG`) là đường `A`. Trước `T1`, người dùng đã nhận **danh sách thay đổi** và đã
+trả lời: mẫu thông báo, bảng thay đổi từng bước, cái gì không lùi được ở `09-thay-doi-tren-may.md`;
+tệp trạng thái có `may_trang=xac-nhan` hoặc `may_trang=dong-be-mat`. Chưa có thì `T1` chưa chạy.
+
 ## T1 — tài khoản vận hành
 
 ```

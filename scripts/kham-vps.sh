@@ -8,19 +8,23 @@
 #
 # Mã thoát:
 #   0  DU_TIEU_CHUAN      10 DAT_CO_DIEU_KIEN    20 CHUA_DU
-#   30 KHONG_DU           40 NGHI_BI_CHIEM        2  lỗi, chưa có kết luận
+#   30 KHONG_DU           40 NGHI_BI_CHIEM        5  MAY_TRANG
+#   2  lỗi, chưa có kết luận
 #
 # Ngưỡng từng lớp sản phẩm và nghĩa từng nhóm: references/02-tieu-chuan.md.
 # Bảng EOL dưới đây là bản máy đọc của bảng ở mục 4 tệp đó; sửa một chỗ phải sửa cả hai.
 #
 # shortcut: L300 file dài hơn 300 dòng vì mười nhóm là mười hàm nhỏ của cùng một việc (khám máy
-# chỉ đọc); tách khi có nhóm thứ mười một, hoặc khi một nhóm cần chạy dưới quyền khác root.
+# chỉ đọc) cộng một hàm nhận dạng máy trắng; tách khi có nhóm thứ mười một, hoặc khi một nhóm cần
+# chạy dưới quyền khác root.
 
 set -uo pipefail
 
 LOP="L2"
 LOP_CHOT=0
 TEN_MIEN=""
+MAY_TRANG="khong"
+MT_BANG_CHUNG=""
 
 declare -a DIEM=([1]=0 [2]=0 [3]=0 [4]=0 [5]=0 [6]=0 [7]=0 [8]=0 [9]=0 [10]=0)
 declare -a LY_DO=([1]="" [2]="" [3]="" [4]="" [5]="" [6]="" [7]="" [8]="" [9]="" [10]="")
@@ -446,6 +450,51 @@ nhom10_tls() {
   esac
 }
 
+nhan_dien_may_trang() {
+  # Máy trắng: chưa có app, chưa có dịch vụ nào ngoài sshd, chỉ tài khoản mặc định, mới dựng.
+  # Chỉ đọc. Không quyết định thay kết luận; nó chỉ nói "chặn cứng này là chuyện của máy mới".
+  muc "may trang: dau hieu"
+  local bc="" dich_vu="" user_la="" uptime_ngay="0" s
+  local -a ung_vien=(nginx apache2 httpd caddy docker postgresql mysql mariadb redis-server mongod)
+  for s in "${ung_vien[@]}"; do
+    systemctl is-active --quiet "$s" 2>/dev/null && dich_vu+="$s "
+  done
+  [[ -n "$dich_vu" ]] && bc+="dich-vu-dang-chay:$dich_vu; "
+  [[ -d /srv/app ]] && bc+="co-/srv/app; "
+  [[ -e /etc/app/app.env ]] && bc+="co-/etc/app/app.env; "
+  if [[ -d /var/www ]] && [[ -n "$(find /var/www -mindepth 1 -maxdepth 1 ! -name html -print -quit 2>/dev/null)" ]]; then
+    bc+="co-noi-dung-khac-html-trong-/var/www; "
+  fi
+  uptime_ngay="$(awk '{printf "%d", $1 / 86400}' /proc/uptime 2>/dev/null || echo 0)"
+  ((uptime_ngay > 7)) && bc+="uptime-${uptime_ngay}-ngay; "
+  user_la="$(awk -F: '$3 >= 1000 && $3 < 65534 && $7 !~ /(nologin|false)$/ &&
+    $1 !~ /^(ubuntu|debian|admin|centos|rocky|almalinux|alma|ec2-user|azureuser|opc|fedora|cloud-user|bitnami)$/ {printf "%s ", $1}' /etc/passwd)"
+  [[ -n "$user_la" ]] && bc+="user-tu-tao:$user_la; "
+  MT_BANG_CHUNG="${bc:-<khong-co-dau-hieu-nao>}"
+  if [[ -z "$bc" ]]; then
+    MAY_TRANG="co"
+  else
+    MAY_TRANG="khong"
+  fi
+  ghi "MAY_TRANG=$MAY_TRANG"
+  ghi "MAY_TRANG_BANG_CHUNG=$MT_BANG_CHUNG"
+  ghi "MAY_TRANG_UPTIME_NGAY=$uptime_ngay"
+}
+
+chan_may_trang_giai_thich() {
+  # Đúng khi mọi chặn cứng đều là thứ một máy mới chưa có. Chặn cứng khác (OS hết hỗ trợ, RAM,
+  # đĩa, uid 0, dịch vụ dữ liệu nghe ra ngoài) thì giữ nguyên: máy trắng không xoá được mấy lỗi đó.
+  local c
+  ((${#CHAN_LIST[@]} == 0)) && return 0
+  for c in "${CHAN_LIST[@]}"; do
+    case "$c" in
+      "root dang nhap duoc bang mat khau" | "khong co tuong lua") ;;
+      *) return 1 ;;
+    esac
+  done
+  return 0
+}
+
 ket_luan() {
   local i tong=0 co_khong=0 ma=20 ten=""
   for i in 1 2 3 4 5 6 7 8 9 10; do
@@ -468,9 +517,12 @@ ket_luan() {
   if ((NGHI == 1)); then
     ma=40
     ten="NGHI_BI_CHIEM"
-  elif ((HARD == 1)); then
+  elif ((HARD == 1)) && { [[ "$MAY_TRANG" != "co" ]] || ! chan_may_trang_giai_thich; }; then
     ma=30
     ten="KHONG_DU"
+  elif [[ "$MAY_TRANG" == "co" ]] && ((tong < 14)) && chan_may_trang_giai_thich; then
+    ma=5
+    ten="MAY_TRANG"
   elif ((tong >= 18 && co_khong == 0)); then
     ma=0
     ten="DU_TIEU_CHUAN"
@@ -491,6 +543,10 @@ ket_luan() {
     for c in "${CHAN_LIST[@]}"; do ghi "CHAN=$c"; done
   else
     ghi "CHAN=khong-co"
+  fi
+  if [[ "$ten" == "MAY_TRANG" ]]; then
+    ghi "CACH_XU_LY=bao danh sach thay doi cho nguoi dung (references/09-thay-doi-tren-may.md),"
+    ghi "CACH_XU_LY=xac nhan xong moi chay T1..T10"
   fi
   for i in 1 2 3 4 5 6 7 8 9 10; do
     ((DIEM[i] < 2)) && ghi "CAN_SUA=nhom$i: ${LY_DO[i]}"
@@ -535,6 +591,7 @@ main() {
   nhom8_nhat_ky
   nhom9_sao_luu
   nhom10_tls
+  nhan_dien_may_trang
 
   ket_luan
 }

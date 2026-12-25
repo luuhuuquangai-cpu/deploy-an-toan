@@ -96,6 +96,7 @@ du_an=/home/me/du-an/web
 g1=DU_TIEU_CHUAN diem=18/20 luc=2026-12-23T20:47+07:00
 g2=SUA_TRUOC chan=0 nang=3 luc=2026-12-23T20:52+07:00
 huong=A ly_do=may-moi ngay=2026-12-23
+may_trang=xac-nhan
 ban_dang_chay=2026-12-23T21-10-00Z
 ```
 

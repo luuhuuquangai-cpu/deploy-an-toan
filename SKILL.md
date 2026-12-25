@@ -102,10 +102,16 @@ tệp, không khởi động lại gì. Nó đọc mười nhóm, in bảng đi�
 | `CHUA_DU` | dưới 14, hoặc tài nguyên dưới ngưỡng lớp sản phẩm | đưa lựa chọn `C`/`D` ở `03-lua-chon.md` |
 | `KHONG_DU` | chặn cứng: OS hết hỗ trợ, đĩa gần đầy, uid 0 lạ, không có đường vào dự phòng | dựng lại máy, hoặc dừng |
 | `NGHI_BI_CHIEM` | có dấu hiệu bị chiếm | `08-su-co.md`, **không ghi gì lên máy** |
+| `MAY_TRANG` | máy mới dựng: không app, không dịch vụ ngoài `sshd`, chặn cứng chỉ là thứ máy mới chưa có | báo danh sách thay đổi, chờ một câu xác nhận, rồi `05-trien-khai.md` |
 
 Điểm chỉ để tóm tắt; **chặn cứng quyết định một mình**. Máy 20/20 mà `authorized_keys` có một
 khoá không ai nhận là `KHONG_DU`. Ô "không xác định được" tính 0 điểm, không tính điểm cao: không
 biết không phải là an toàn.
+
+Máy vừa tạo từ ảnh nhà cung cấp thường ra 6–10/20 vì chưa có tường lửa, chưa bật cập nhật tự
+động, chưa có sao lưu. Đó là `MAY_TRANG`, không phải máy hỏng, và cũng không phải lý do dựng lại
+máy: bỏ bảng năm hướng, đưa **danh sách thay đổi** rồi hỏi một câu. Danh sách, mẫu thông báo, cái
+gì không lùi được: `references/09-thay-doi-tren-may.md`.
 
 Tiêu chuẩn theo lớp sản phẩm, công thức tính đĩa và RAM, bảng hết hỗ trợ: `references/02-tieu-chuan.md`.
 
@@ -138,6 +144,9 @@ khi bản mới chạy. Đây là lý do G2 đứng trước G3 chứ không ph�
 
 Mười bước, đúng thứ tự, bước nào chưa đạt phép kiểm thì không sang bước sau. Lệnh, phép kiểm,
 hỏng thì đọc đâu: `references/05-trien-khai.md`.
+
+Trước `T1` trên một máy chưa từng dựng: người dùng đã nhận thông báo và đã trả lời, tệp trạng thái
+có `may_trang=xac-nhan` hoặc `may_trang=dong-be-mat`. Chưa có dòng đó thì `T1` chưa được chạy.
 
 | Bước | Việc | Ai |
 |:---|:---|:---|
@@ -191,7 +200,7 @@ Ba kết cục: giữ bản mới, quay lui, hoặc dừng và gọi người. `
 
 ## Tệp kèm
 
-**Tài liệu tham chiếu:** chín tệp, mỗi tệp một việc.
+**Tài liệu tham chiếu:** mười tệp, mỗi tệp một việc.
 
 | Tệp | Việc |
 |:---|:---|
@@ -204,12 +213,13 @@ Ba kết cục: giữ bản mới, quay lui, hoặc dừng và gọi người. `
 | `references/06-kiem-sau.md` | mười hai phép kiểm ngoài, tám phép kiểm trong, ba kết cục |
 | `references/07-ban-giao.md` | `BAN-GIAO.md` tám mục, tám dòng chat, sổ rủi ro, nhịp kiểm lại |
 | `references/08-su-co.md` | mất đường vào, và bảy bước khi nghi bị chiếm |
+| `references/09-thay-doi-tren-may.md` | máy trắng: thông báo trước, bảng thay đổi `T1…T10`, cái gì không lùi được |
 
 **Script** — chỉ đọc trừ `phat-hanh.sh`, chạy được nguyên trạng:
 
 | Tệp | Việc | Mã thoát |
 |:---|:---|:---|
-| `scripts/kham-vps.sh` | G1: khám máy, in điểm và kết luận | `0` đủ · `10` có điều kiện · `20` chưa đủ · `30` không đủ · `40` nghi bị chiếm · `2` lỗi |
+| `scripts/kham-vps.sh` | G1: khám máy, in điểm và kết luận | `0` đủ · `10` có điều kiện · `20` chưa đủ · `30` không đủ · `40` nghi bị chiếm · `5` máy trắng · `2` lỗi |
 | `scripts/soat-repo.sh` | G2: soát repo, in phát hiện và kết luận | `0` an toàn · `10` sửa trước · `30` không deploy · `2` lỗi |
 | `scripts/phat-hanh.sh` | T9: phát hành bản mới trong `/srv/app/incoming`, `--quay-lui` | `0` xong · `1` hỏng, đã quay lui |
 
