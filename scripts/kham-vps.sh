@@ -283,7 +283,10 @@ nhom5_va_loi() {
     inst="$(printf '%s\n' "$out" | grep -c '^[a-zA-Z0-9]')"
     sec="$inst"
   fi
-  unattended="$(systemctl is-enabled unattended-upgrades 2>/dev/null || echo unknown)"
+  # systemctl in "disabled"/"not-found" ra stdout và trả mã khác 0; không cắt dòng thì giá trị
+  # thành hai dòng và lý do CAN_SUA bị vỡ.
+  unattended="$(systemctl is-enabled unattended-upgrades 2>/dev/null | head -1)"
+  [[ -z "$unattended" ]] && unattended="unknown"
   [[ -f /var/run/reboot-required ]] && reboot_req=yes
 
   ghi "GOI_CHO=$inst BAO_MAT=$sec GIU_LAI=$held"
@@ -470,7 +473,7 @@ nhan_dien_may_trang() {
   user_la="$(awk -F: '$3 >= 1000 && $3 < 65534 && $7 !~ /(nologin|false)$/ &&
     $1 !~ /^(ubuntu|debian|admin|centos|rocky|almalinux|alma|ec2-user|azureuser|opc|fedora|cloud-user|bitnami)$/ {printf "%s ", $1}' /etc/passwd)"
   [[ -n "$user_la" ]] && bc+="user-tu-tao:$user_la; "
-  MT_BANG_CHUNG="${bc:-<khong-co-dau-hieu-nao>}"
+  MT_BANG_CHUNG="${bc:-khong-co}"
   if [[ -z "$bc" ]]; then
     MAY_TRANG="co"
   else
