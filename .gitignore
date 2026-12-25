@@ -7,9 +7,8 @@ desktop.ini
 *.tar.gz
 *.log
 
-# Phiên deploy ghi địa chỉ VPS và đường dẫn dự án — không đưa lên git
-.dsh/deploy-session.json
+# Cấu hình và kết quả chạy thử của agent trên máy — không đưa lên git
+.dsh/
 
 # Báo cáo do SkillEvaluator sinh ra
 reports/
-.dsh/skills/deploy-an-toan/evals/results/

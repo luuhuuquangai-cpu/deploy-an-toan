@@ -10,7 +10,7 @@ này không**, **nếu chưa thì đi đường nào**. Không có phần thứ 
 ## 1. Chạy
 
 ```
-scp V2/scripts/kham-vps.sh <user>@<host>:/tmp/
+scp scripts/kham-vps.sh <user>@<host>:/tmp/
 ssh -t <user>@<host> 'sudo bash /tmp/kham-vps.sh --lop <L0..L4> [--ten-mien <tên-miền>]'
 ```
 

@@ -12,8 +12,8 @@ quyết, và sửa là việc khác có yêu cầu riêng.
 ## 1. Chạy
 
 ```
-bash V2/scripts/soat-repo.sh <thư-mục-dự-án>            # chỉ đọc, không gọi mạng
-bash V2/scripts/soat-repo.sh --mang <thư-mục-dự-án>     # thêm npm audit / pip-audit / composer audit
+bash scripts/soat-repo.sh <thư-mục-dự-án>            # chỉ đọc, không gọi mạng
+bash scripts/soat-repo.sh --mang <thư-mục-dự-án>     # thêm npm audit / pip-audit / composer audit
 ```
 
 Mã thoát: `0` an toàn · `10` sửa trước · `30` không deploy · `2` không soát được.
